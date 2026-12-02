@@ -97,6 +97,16 @@ Edge 切到 **Blender** 后，每个商品下方会出现模型版本栏：
 
 **真实订单 + 真实 Blender 4.5 联调还需要按启动顺序实际点一次。**
 
+## 源码与版本
+
+- GitHub：https://github.com/Banderpop/MonopoqoImportSystem
+- 当前发布版本：`v1.0.1`
+- 版本清单：[versions.json](versions.json)
+- 变更记录：[CHANGELOG.md](CHANGELOG.md)
+
+`main` 对应分发包中的 Blender 0.2.2。
+实验性的 Blender 0.2.3 在分支 `experimental/blender-0.2.3`，暂不放入分发包。
+
 ## 旧版
 
 `monopoqo_bridge/`、旧 `edge_extension/`、`zbrush_obj_bridge/` 是历史版本，不属于当前交付。
