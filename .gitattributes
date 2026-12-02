@@ -1,0 +1,18 @@
+* text=auto
+
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.py text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+
+*.zsc binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.jpeg binary
