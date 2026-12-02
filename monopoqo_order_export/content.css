@@ -1,0 +1,197 @@
+#monopoqo-export-widget {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+#monopoqo-export-button {
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #1f6feb, #0b4fbe);
+  box-shadow: 0 6px 22px rgba(15, 70, 160, 0.35);
+  cursor: pointer;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+#monopoqo-export-button:hover {
+  transform: translateY(-1px);
+}
+
+#monopoqo-export-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+  transform: none;
+}
+
+#monopoqo-export-button.is-idle {
+  background: linear-gradient(135deg, #5b6472, #3f4754);
+  box-shadow: 0 6px 18px rgba(20, 25, 35, 0.22);
+}
+
+#monopoqo-export-page {
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 14px;
+  color: #dce6f5;
+  background: rgba(43, 52, 66, 0.92);
+  box-shadow: 0 4px 14px rgba(20, 25, 35, 0.22);
+  cursor: pointer;
+  font-weight: 500;
+}
+
+#monopoqo-export-page:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+#monopoqo-dest-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(22, 28, 38, 0.92);
+  border-radius: 9px;
+  padding: 3px;
+}
+
+#monopoqo-dest-row .dest-arrow {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #e8eef8;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 8px;
+}
+
+#monopoqo-dest-row .dest-label {
+  border: 0;
+  background: transparent;
+  color: #9fc3ff;
+  cursor: default;
+  font-weight: 600;
+  min-width: 68px;
+  padding: 4px 6px;
+}
+
+#monopoqo-model-picker {
+  background: rgba(22, 28, 38, 0.95);
+  border-radius: 12px;
+  padding: 12px;
+  max-height: 320px;
+  overflow-y: auto;
+  width: min(500px, calc(100vw - 44px));
+}
+
+#monopoqo-model-picker[hidden] {
+  display: none;
+}
+
+.model-picker-item + .model-picker-item {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.model-picker-title {
+  color: #dce6f5;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-candidates {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 3px;
+}
+
+.model-candidate {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #b9c6d9;
+  cursor: pointer;
+  flex: 1 0 auto;
+  font: inherit;
+  font-size: 12px;
+  max-width: 230px;
+  overflow: hidden;
+  padding: 7px 11px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-candidate:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #eaf2ff;
+}
+
+.model-candidate.model-skip {
+  border-color: rgba(255, 170, 120, 0.35);
+  color: #ffc89a;
+}
+
+.model-candidate.model-skip.is-active {
+  border-color: #ff9f5a;
+  background: rgba(255, 140, 70, 0.22);
+  color: #ffe0c7;
+}
+
+.model-candidate.is-active {
+  border-color: #65a6ff;
+  background: rgba(80, 145, 255, 0.22);
+  color: #eaf2ff;
+}
+
+.model-picker-empty {
+  color: #b9c6d9;
+  font-size: 13px;
+  padding: 6px 2px;
+}
+
+#monopoqo-export-status {
+  max-width: 360px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  color: #e8eef8;
+  background: rgba(22, 28, 38, 0.92);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  white-space: normal;
+  word-break: break-word;
+}
+
+#monopoqo-export-status:empty {
+  display: none;
+}
+
+#monopoqo-export-status.is-success {
+  background: rgba(20, 95, 55, 0.94);
+}
+
+#monopoqo-export-status.is-error {
+  background: rgba(140, 30, 30, 0.95);
+}
+
+#monopoqo-export-status.can-open {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

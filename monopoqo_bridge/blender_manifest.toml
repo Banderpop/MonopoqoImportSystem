@@ -1,0 +1,29 @@
+schema_version = "1.0.0"
+
+id = "monopoqo_bridge"
+version = "0.2.0"
+name = "Monopoqo Order Bridge"
+tagline = "Import Monopoqo order meshes and reference images from Edge"
+maintainer = "Monopoqo Bridge Contributors"
+type = "add-on"
+
+blender_version_min = "4.2.0"
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
+copyright = [
+  "2026 Monopoqo Bridge Contributors",
+]
+
+[permissions]
+files = "Write staged order files and import them into Blender"
+network = "Receive orders from the local Edge bridge"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "/.git/",
+  "/*.zip",
+  "/*.blend",
+]
+

@@ -1,0 +1,38 @@
+# build and distribution artifacts
+dist/
+release/
+repo-clone/
+*.zip
+
+# Hub runtime and local state
+monopoqo_hub/runtime/
+monopoqo_hub/hub_config.json
+monopoqo_hub/hub.log
+monopoqo_hub/hub_error.txt
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# compiled ZBrush plugin
+*.zsc
+
+# test and temporary artifacts
+tests/
+.hub-*/
+*.bak
+*.tmp
+hub_bat_out.txt
+hub_bat_err.txt
+
+# workspace scratch files
+cleanup.ps1
+mp4-inventory.csv
+list-*.js
+search-*.js
+sample.zsc
+zscript_ref.pdf
+
+# OS files
+Thumbs.db
+.DS_Store

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Monopoqo 订单导出</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 22px;
+      font: 14px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      background: #f3f5f8;
+      color: #1d2634;
+    }
+    .card {
+      max-width: 560px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 14px 40px rgba(20, 35, 55, 0.13);
+    }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .sub { margin: 0 0 18px; color: #6b7788; }
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 14px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #f3f7fd;
+      margin-bottom: 18px;
+    }
+    .summary b { display: block; font-size: 12px; color: #6b7788; font-weight: 500; }
+    .summary span { font-weight: 600; word-break: break-all; }
+    .folder-name { grid-column: 1 / -1; }
+    button {
+      width: 100%;
+      padding: 11px 14px;
+      border: 0;
+      border-radius: 9px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      background: #1f6feb;
+      color: #fff;
+      margin-top: 8px;
+    }
+    button.secondary { background: #e7ecf3; color: #1d2634; }
+    button.ghost { background: transparent; color: #8b3a3a; font-weight: 500; }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    #remembered { margin: 10px 0 0; color: #526071; font-size: 13px; }
+    #status { margin-top: 16px; min-height: 22px; color: #526071; white-space: pre-wrap; }
+    #status.ok { color: #1c7c47; }
+    #status.err { color: #b42323; }
+    .failed { margin-top: 14px; padding: 12px; border-radius: 8px; background: #fff4f4; color: #7d2626; font-size: 13px; }
+    .failed ul { margin: 8px 0 0 18px; padding: 0; }
+    .failed li { margin: 4px 0; word-break: break-all; }
+    .failed a { color: #1f5fbf; }
+    progress { width: 100%; height: 8px; margin-top: 12px; }
+    .note { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e4e9f0; color: #6b7788; font-size: 12px; }
+    code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Monopoqo 订单导出</h1>
+    <p class="sub">把当前订单的「已选白模」和「原始文件」图片导出到一个本地文件夹。</p>
+
+    <div class="summary">
+      <div><b>订单号</b><span id="order-number">读取中...</span></div>
+      <div><b>模型 / 图片</b><span id="counts">-</span></div>
+      <div class="folder-name"><b>目标文件夹</b><span id="folder-name">-</span></div>
+    </div>
+
+    <button id="choose">选择文件夹并导出</button>
+    <button id="remembered-button" class="secondary" hidden>使用上次文件夹导出</button>
+    <button id="forget" class="ghost" hidden>清除记住的文件夹</button>
+
+    <p id="remembered"></p>
+    <progress id="progress" max="100" value="0" hidden></progress>
+    <p id="status"></p>
+    <div id="failed-images" class="failed" hidden>
+      <b>以下图片未能自动保存，请打开链接后右键“图片另存为”到订单文件夹：</b>
+      <ul id="failed-list"></ul>
+    </div>
+
+    <div class="note">
+      导出的 OBJ 名为 <code>订单号.obj</code>（单模型）或 <code>订单号-1.obj</code>（多模型）；
+      图片保留原始文件名。重复导出会创建 <code>订单号 (2)</code> 文件夹。
+    </div>
+  </div>
+  <script src="export.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Monopoqo Order Bridge",
+  "version": "2.5.2",
+  "description": "Export orders locally or send them to Blender through the local Monopoqo Hub.",
+  "permissions": ["storage", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Monopoqo Order Exporter",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://order.monopoqo.com/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

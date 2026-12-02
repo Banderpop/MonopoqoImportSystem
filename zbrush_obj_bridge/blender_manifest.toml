@@ -1,0 +1,28 @@
+schema_version = "1.0.0"
+
+id = "zbrush_obj_bridge"
+version = "1.0.0"
+name = "ZBrush OBJ Bridge"
+tagline = "Send selected Blender meshes to ZBrush as OBJ"
+maintainer = "ZBrush OBJ Bridge Contributors"
+type = "add-on"
+
+blender_version_min = "4.2.0"
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
+copyright = [
+  "2026 ZBrush OBJ Bridge Contributors",
+]
+
+[permissions]
+files = "Write OBJ files and ZBrush import scripts to the export folder"
+clipboard = "Copy the exported OBJ path to the clipboard"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "/.git/",
+  "/*.zip",
+  "/*.blend",
+]

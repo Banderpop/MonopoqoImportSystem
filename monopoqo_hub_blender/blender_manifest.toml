@@ -1,0 +1,28 @@
+schema_version = "1.0.0"
+
+id = "monopoqo_hub_blender"
+version = "0.2.3"
+name = "Monopoqo Hub Import"
+tagline = "Import Monopoqo order packages from the local Hub"
+maintainer = "Monopoqo Hub Contributors"
+type = "add-on"
+
+blender_version_min = "4.2.0"
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
+copyright = [
+  "2026 Monopoqo Hub Contributors",
+]
+
+[permissions]
+files = "Read downloaded OBJ files and write imported Blender data"
+network = "Connect to the local Monopoqo Hub"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "/.git/",
+  "/*.zip",
+  "/*.blend",
+]

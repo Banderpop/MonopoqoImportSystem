@@ -1,0 +1,5 @@
+[ISubPalette,"ZPlugin:Monopoqo"]
+[IButton,"ZPlugin:Monopoqo:Import","Import the latest Monopoqo order",
+[FileNameSetNext,"C:\Users\Public\Documents\MonopoqoHub\zbrush_current.txt"]
+[IPress,ZScript:Load]
+]

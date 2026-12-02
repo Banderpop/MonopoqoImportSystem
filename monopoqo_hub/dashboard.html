@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Monopoqo Hub</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; padding: 28px; font: 14px/1.55 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; background: #f3f5f8; color: #1d2634; }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    .sub { margin: 0 0 20px; color: #6b7788; }
+    .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 10px 30px rgba(20, 35, 55, 0.1); margin-bottom: 16px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input[type="text"] { flex: 1; min-width: 280px; padding: 10px 12px; border: 1px solid #cfd7e3; border-radius: 8px; font: inherit; }
+    button { padding: 9px 14px; border: 0; border-radius: 8px; background: #1f6feb; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #e7ecf3; color: #1d2634; }
+    .status { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #b42323; }
+    .dot.on { background: #1c7c47; }
+    .muted { color: #6b7788; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #e8edf4; font-size: 13px; }
+    th { color: #6b7788; font-weight: 500; }
+    .pill { padding: 2px 8px; border-radius: 99px; background: #eef2f7; font-size: 12px; }
+    #message { min-height: 20px; color: #526071; margin-top: 10px; }
+    #message.err { color: #b42323; }
+    #message.ok { color: #1c7c47; }
+    code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Monopoqo Hub</h1>
+    <p class="sub">本地中转站：负责订单下载、解压、Blender 导入队列。默认只监听 127.0.0.1。</p>
+
+    <div class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 14px;">
+        <div class="status"><span id="blender-dot" class="dot"></span><span id="blender-label">Blender 检查中...</span></div>
+        <span class="muted">端口 <code id="port">-</code></span>
+      </div>
+      <label class="muted" for="root">订单根目录</label>
+      <div class="row" style="margin-top: 6px;">
+        <input id="root" type="text" placeholder="例如 C:\Users\你\Documents\MonopoqoOrders" />
+        <button id="save">保存</button>
+        <button id="browse" class="secondary">浏览...</button>
+      </div>
+      <div id="message"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <h3 style="margin: 0; font-size: 16px;">任务</h3>
+        <button id="refresh" class="secondary">刷新</button>
+      </div>
+      <table>
+        <thead><tr><th>时间</th><th>状态</th><th>订单</th><th>信息</th></tr></thead>
+        <tbody id="jobs"><tr><td colspan="4" class="muted">暂无任务</td></tr></tbody>
+      </table>
+    </div>
+
+    <p class="muted">
+      Edge 扩展需要保持登录；Hub 不保存 Monopoqo 登录 token。
+      使用前请先在 Blender 4.5 中启用 Monopoqo 插件，状态变为“在线”。
+    </p>
+  </div>
+  <script>
+    const rootInput = document.getElementById("root");
+    const message = document.getElementById("message");
+    const jobsBody = document.getElementById("jobs");
+    const blenderDot = document.getElementById("blender-dot");
+    const blenderLabel = document.getElementById("blender-label");
+
+    function say(text, kind = "") {
+      message.textContent = text;
+      message.className = kind;
+    }
+
+    async function refresh() {
+      try {
+        const health = await fetch("/api/health", { cache: "no-store" }).then((r) => r.json());
+        document.getElementById("port").textContent = health.port || "-";
+        blenderDot.classList.toggle("on", Boolean(health.blender_connected));
+        blenderLabel.textContent = health.blender_connected
+          ? `Blender 在线${health.blender?.version ? " · " + health.blender.version : ""}`
+          : "Blender 离线";
+        if (document.activeElement !== rootInput) {
+          rootInput.value = health.root_dir || "";
+        }
+
+        const data = await fetch("/api/jobs", { cache: "no-store" }).then((r) => r.json());
+        const jobs = data.jobs || [];
+        if (!jobs.length) {
+          jobsBody.innerHTML = '<tr><td colspan="4" class="muted">暂无任务</td></tr>';
+          return;
+        }
+        jobsBody.innerHTML = jobs
+          .map((job) => {
+            const time = new Date(job.created * 1000).toLocaleTimeString("zh-CN");
+            return `<tr><td>${time}</td><td><span class="pill">${job.status}</span></td><td>${job.orders || 0}</td><td>${job.message || ""}</td></tr>`;
+          })
+          .join("");
+      } catch (error) {
+        blenderDot.classList.remove("on");
+        blenderLabel.textContent = "Hub 连接失败";
+        say(String(error), "err");
+      }
+    }
+
+    document.getElementById("save").addEventListener("click", async () => {
+      try {
+        const response = await fetch("/api/set-root", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: rootInput.value.trim() }),
+        });
+        const data = await response.json();
+        if (!data.ok) throw new Error(data.error || "保存失败");
+        say("根目录已保存", "ok");
+        refresh();
+      } catch (error) {
+        say(error.message || String(error), "err");
+      }
+    });
+
+    document.getElementById("browse").addEventListener("click", async () => {
+      say("正在打开文件夹选择窗口...");
+      try {
+        const response = await fetch("/api/browse", { method: "POST" });
+        const data = await response.json();
+        if (!data.ok) throw new Error(data.error || "未选择目录");
+        rootInput.value = data.root_dir;
+        say("根目录已设置", "ok");
+        refresh();
+      } catch (error) {
+        say(error.message || String(error), "err");
+      }
+    });
+
+    document.getElementById("refresh").addEventListener("click", refresh);
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>

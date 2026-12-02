@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { width: 300px; margin: 0; padding: 16px; font: 13px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; background: #151a22; color: #e8eef8; }
+    h1 { margin: 0 0 8px; font-size: 15px; }
+    p { margin: 0 0 12px; color: #b9c4d4; }
+    button { width: 100%; margin-top: 8px; padding: 9px; border: 0; border-radius: 8px; background: #2b3442; color: #dce6f5; font: inherit; cursor: pointer; }
+    button.primary { background: #1f6feb; color: #fff; font-weight: 600; }
+    #status { margin-top: 10px; min-height: 18px; color: #9fb0c7; }
+  </style>
+</head>
+<body>
+  <h1>Monopoqo 订单导出</h1>
+  <p>打开一个订单详情，然后点击网页右下角的 <b>导出订单</b>。</p>
+  <p>OBJ 会按订单号命名，参考图保留原文件名，统一放到你选择的文件夹里。</p>
+  <button id="clear" class="primary">清除记住的文件夹</button>
+  <p id="status"></p>
+  <script src="popup.js"></script>
+</body>
+</html>

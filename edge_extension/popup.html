@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Monopoqo → Blender</title>
+  <style>
+    body { width: 320px; margin: 0; padding: 14px; font: 13px/1.4 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; background: #151a22; color: #e8eef8; }
+    h1 { font-size: 15px; margin: 0 0 10px; }
+    p { margin: 6px 0; color: #b9c4d4; }
+    button { width: 100%; padding: 10px; margin: 8px 0 4px; border: 0; border-radius: 8px; background: #1f6feb; color: white; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #2b3442; color: #dce6f5; font-weight: 500; }
+    #status { min-height: 18px; color: #b9c4d4; }
+    .ok { color: #65d38a !important; }
+    .err { color: #ff8b8b !important; }
+  </style>
+</head>
+<body>
+  <h1>Monopoqo → Blender</h1>
+  <p id="bridge">检查 Blender 桥接...</p>
+  <button id="import">导入当前订单</button>
+  <button id="settings" class="secondary">扩展设置</button>
+  <p id="status"></p>
+  <script src="popup.js"></script>
+</body>
+</html>

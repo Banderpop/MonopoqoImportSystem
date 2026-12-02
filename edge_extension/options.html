@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Monopoqo → Blender 设置</title>
+  <style>
+    body { margin: 0; padding: 28px; font: 14px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; background: #f3f5f8; color: #1d2634; }
+    .card { max-width: 640px; margin: 0 auto; background: white; border-radius: 14px; padding: 24px 26px; box-shadow: 0 12px 34px rgba(21, 35, 55, 0.12); }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .sub { margin: 0 0 22px; color: #6b7788; }
+    label { display: block; margin: 16px 0 6px; font-weight: 600; }
+    input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cfd7e3; border-radius: 8px; font: inherit; }
+    .hint { color: #6b7788; font-size: 12px; margin: 5px 0 0; }
+    .row { display: flex; gap: 10px; align-items: center; margin-top: 18px; }
+    button { padding: 9px 16px; border: 0; border-radius: 8px; background: #1f6feb; color: white; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #e7ecf3; color: #1d2634; }
+    #status { margin-top: 14px; min-height: 20px; color: #526071; }
+    .ok { color: #1c7c47 !important; }
+    .err { color: #b42323 !important; }
+    code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
+    ol { margin: 8px 0 0 20px; padding: 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Monopoqo → Blender</h1>
+    <p class="sub">Edge 扩展和 Blender 本地桥接的连接设置。只需配置一次。</p>
+
+    <label for="port">Blender 桥接端口</label>
+    <input id="port" type="number" min="1024" max="65535" value="8787" />
+    <p class="hint">默认 8787，必须和 Blender 里 Monopoqo Bridge 面板的端口一致。</p>
+
+    <label for="token">Bridge Token</label>
+    <input id="token" type="text" autocomplete="off" spellcheck="false" />
+    <p class="hint">在 Blender 的 <code>N &gt; Monopoqo</code> 面板点复制 Token，然后粘贴到这里。</p>
+
+    <div class="row">
+      <button id="save">保存</button>
+      <button id="test" class="secondary">测试连接</button>
+    </div>
+    <p id="status"></p>
+
+    <hr style="border:0;border-top:1px solid #e4e9f0;margin:22px 0" />
+    <strong>使用步骤</strong>
+    <ol>
+      <li>在 Blender 中启用 Monopoqo Order Bridge，面板显示 <b>ONLINE</b>。</li>
+      <li>在订单系统里点开一个订单详情。</li>
+      <li>点击网页右下角的“导入 Blender”。</li>
+    </ol>
+  </div>
+  <script src="options.js"></script>
+</body>
+</html>
