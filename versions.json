@@ -7,8 +7,8 @@
     "zbrush": "0.1.2"
   },
   "source": {
-    "blender": "0.2.3"
+    "blender": "0.2.2"
   },
   "updated": "2026-12-02",
-  "notes": "Release uses Blender 0.2.2. Source currently contains the untested 0.2.3 OBJ-export work."
+  "notes": "Main represents the 1.0.1 distribution. Experimental Blender 0.2.3 work is on branch experimental/blender-0.2.3."
 }

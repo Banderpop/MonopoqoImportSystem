@@ -53,7 +53,7 @@ class MPQ_PT_main(Panel):
                 text="\u5bfc\u51fa\u5f53\u524d\u6a21\u578b ZIP",
                 icon="EXPORT",
             )
-            box.label(text="\u4fdd\u5b58\u8d34\u56fe\u5e76\u5bfc\u51fa\u5f53\u524d OBJ", icon="INFO")
+            box.label(text="ZIP \u4e0d\u4fee\u6539 OBJ/MTL/JPG", icon="INFO")
         else:
             box.label(
                 text="\u8bf7\u9009\u62e9\u4e00\u4e2a\u4ece Hub \u5bfc\u5165\u7684\u6a21\u578b",

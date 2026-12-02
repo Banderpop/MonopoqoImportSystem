@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import re
-import uuid
 import zipfile
 from pathlib import Path
 
@@ -99,66 +98,6 @@ def _find_mtl(folder, source_obj):
     return candidates[0] if candidates else None
 
 
-def save_object_obj(obj, source_obj, folder):
-    """Export the current object over the source OBJ, keeping the original MTL."""
-    source_obj = Path(source_obj)
-    folder = Path(folder)
-    mtl = _find_mtl(folder, source_obj)
-    if mtl is None:
-        raise RuntimeError("No MTL in the current model folder")
-
-    selected_before = list(bpy.context.selected_objects)
-    active_before = bpy.context.view_layer.objects.active
-    temp_obj = folder / f"monopoqo_export_{uuid.uuid4().hex}.obj"
-    temp_mtl = temp_obj.with_suffix(".mtl")
-    try:
-        try:
-            bpy.ops.object.select_all(action="DESELECT")
-            obj.select_set(True)
-            bpy.context.view_layer.objects.active = obj
-            bpy.ops.wm.obj_export(
-                filepath=str(temp_obj),
-                export_selected_objects=True,
-                apply_modifiers=True,
-                export_uv=True,
-                export_normals=True,
-                export_materials=True,
-                export_triangulated_mesh=False,
-                export_object_groups=False,
-                export_material_groups=False,
-                export_vertex_groups=False,
-                export_smooth_groups=False,
-                forward_axis="NEGATIVE_Z",
-                up_axis="Y",
-                global_scale=1.0,
-                apply_transform=True,
-            )
-        except Exception as exc:
-            raise RuntimeError(f"Could not export OBJ: {exc}") from exc
-        finally:
-            bpy.ops.object.select_all(action="DESELECT")
-            for item in selected_before:
-                item.select_set(True)
-            bpy.context.view_layer.objects.active = active_before
-
-        lines = temp_obj.read_text(encoding="utf-8", errors="ignore").splitlines()
-        replaced = False
-        for index, line in enumerate(lines):
-            if line.lower().startswith("mtllib "):
-                lines[index] = f"mtllib {mtl.name}"
-                replaced = True
-                break
-        if not replaced:
-            lines.insert(0, f"mtllib {mtl.name}")
-        source_obj.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    finally:
-        for path in (temp_obj, temp_mtl):
-            try:
-                path.unlink(missing_ok=True)
-            except OSError:
-                pass
-    return source_obj
-
 def export_modified_zip(obj):
     save_object_textures(obj)
     source_folder = Path(str(obj.get("monopoqo_source_folder") or ""))
@@ -166,7 +105,6 @@ def export_modified_zip(obj):
     if not source_obj.is_file():
         raise RuntimeError("Source OBJ not found; re-import the order from Hub")
     folder = source_folder if source_folder.is_dir() else source_obj.parent
-    save_object_obj(obj, source_obj, folder)
     files = _model_files(folder, source_obj)
     if not any(path.suffix.lower() == ".obj" for path in files):
         raise RuntimeError("No OBJ in the current model folder")

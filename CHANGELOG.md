@@ -26,10 +26,11 @@ Distribution suite: Edge + Hub + Blender.
 
 ## Unreleased
 
-### Blender add-on 0.2.3
+### Blender add-on 0.2.3 (branch `experimental/blender-0.2.3`)
 
 - Experimental: re-export the current Blender object over the source OBJ before zipping.
 - Not included in the distribution suite until verified; it can overwrite the original OBJ.
+- Preserved on the experimental branch, not on `main`.
 
 ### Planned
 
