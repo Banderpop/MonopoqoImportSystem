@@ -21,6 +21,7 @@ One-click upload work.
 - Model selector shows upload date and file size, and each product row can be collapsed.
 - Hub persists recent job history to `hub_jobs.json`.
 - Distribution suite has one root `start_hub.bat`; the duplicate `hub/start_hub.bat` is removed.
+- Fixed Blender 4.5 OBJ export: removed the unsupported `apply_transform` keyword.
 - Fixed upload prefix parsing for order numbers that begin with digits (e.g. `1021-...`).
 
 ### Notes

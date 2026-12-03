@@ -14,12 +14,12 @@ import bpy
 from . import client, exporter, importer, operators, ui, uploader
 from .preferences import MPQ_AddonPreferences
 
-ADDON_VERSION = "0.3.2"
+ADDON_VERSION = "0.3.3"
 
 bl_info = {
     "name": "Monopoqo Hub Import",
     "author": "Monopoqo Hub Contributors",
-    "version": (0, 3, 2),
+    "version": (0, 3, 3),
     "blender": (4, 2, 0),
     "location": "3D Viewport > Sidebar (N) > Monopoqo",
     "description": "Receive Monopoqo order imports from the local Hub",

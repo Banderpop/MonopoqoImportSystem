@@ -133,7 +133,6 @@ def _export_staged_obj(obj, source_obj, folder, stage):
             forward_axis="NEGATIVE_Z",
             up_axis="Y",
             global_scale=1.0,
-            apply_transform=True,
         )
     except Exception as exc:
         raise RuntimeError(f"Could not export OBJ: {exc}") from exc
