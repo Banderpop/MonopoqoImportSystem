@@ -426,17 +426,25 @@ def next_modified_name(base_name, existing_names):
     base = safe_name(base_name, "model")
     if base.lower().endswith(".zip"):
         base = base[:-4]
-    base = f"{base}.zip"
+    base_zip = f"{base}.zip"
     if not existing_names:
-        return base
+        return base_zip
     max_prefix = 0
     for name in existing_names:
-        match = re.match(r"^(\d+)-", name)
-        if match:
+        stem = str(name)
+        if stem.lower().endswith(".zip"):
+            stem = stem[:-4]
+        if stem == base:
+            continue
+        match = re.match(r"^(\d+)-(.+)$", stem)
+        # Only count a numeric prefix when it wraps this exact model name.
+        # Order numbers also start with digits (e.g. 1021-...), so a bare
+        # ^(\d+)- match would incorrectly turn 1021 into an upload prefix.
+        if match and match.group(2) == base:
             max_prefix = max(max_prefix, int(match.group(1)))
     if max_prefix == 0:
-        return f"2-{base}"
-    return f"{max_prefix + 1}-{base}"
+        return f"2-{base_zip}"
+    return f"{max_prefix + 1}-{base_zip}"
 
 
 def upload_modified_zip(order_id, item_id, zip_path, token, model_name):

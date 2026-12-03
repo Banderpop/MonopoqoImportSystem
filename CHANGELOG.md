@@ -17,6 +17,7 @@ One-click upload work.
 - ZIP name gets the next available `2-`, `3-` prefix.
 - Upload is verified by querying the file list after the request.
 - Local ZIP is renamed to the final uploaded filename.
+- Fixed upload prefix parsing for order numbers that begin with digits (e.g. `1021-...`).
 
 ### Notes
 
