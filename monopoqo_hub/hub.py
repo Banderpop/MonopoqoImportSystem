@@ -49,6 +49,9 @@ JOBS = {}
 JOBS_LOCK = threading.Lock()
 BLENDER = {"last_seen": 0.0, "version": "", "source": ""}
 BLENDER_LOCK = threading.Lock()
+SESSION = {"token": "", "updated": 0.0}
+SESSION_LOCK = threading.Lock()
+TOKEN_TTL = 8 * 60 * 60
 
 
 def load_config():
@@ -115,6 +118,24 @@ def touch_blender(source="", version=""):
             BLENDER["source"] = source
         if version:
             BLENDER["version"] = version
+
+
+def remember_token(token):
+    token = str(token or "")
+    if not token or token == "null":
+        return
+    with SESSION_LOCK:
+        SESSION["token"] = token
+        SESSION["updated"] = time.time()
+
+
+def cached_token():
+    with SESSION_LOCK:
+        if not SESSION["token"]:
+            return ""
+        if time.time() - SESSION["updated"] > TOKEN_TTL:
+            return ""
+        return SESSION["token"]
 
 
 def safe_name(value, fallback="order"):
@@ -366,6 +387,145 @@ def collect_order_models(order_id, token):
         sum(1 for item in result if item.get("error")),
     )
     return {"order_number": order_number, "items": result}
+
+
+class AuthExpired(Exception):
+    pass
+
+
+class UploadConflict(Exception):
+    pass
+
+
+def modified_file_names(order_id, item_id, token):
+    files = api_get(f"/orders/{order_id}/items/{item_id}/files", token)
+    production = []
+    try:
+        production = api_get(
+            f"/orders/{order_id}/items/{item_id}/production-files", token
+        )
+    except Exception:
+        production = []
+    names = []
+    for entries in (files, production if isinstance(production, list) else []):
+        for file in entries:
+            if not isinstance(file, dict):
+                continue
+            category = str(
+                file.get("category") or file.get("file_category") or ""
+            ).upper()
+            if category != "MODIFIED_MODEL":
+                continue
+            name = file.get("original_file_name") or file.get("file_name")
+            if name:
+                names.append(str(name))
+    return names
+
+
+def next_modified_name(base_name, existing_names):
+    base = safe_name(base_name, "model")
+    if base.lower().endswith(".zip"):
+        base = base[:-4]
+    base = f"{base}.zip"
+    if not existing_names:
+        return base
+    max_prefix = 0
+    for name in existing_names:
+        match = re.match(r"^(\d+)-", name)
+        if match:
+            max_prefix = max(max_prefix, int(match.group(1)))
+    if max_prefix == 0:
+        return f"2-{base}"
+    return f"{max_prefix + 1}-{base}"
+
+
+def upload_modified_zip(order_id, item_id, zip_path, token, model_name):
+    zip_path = Path(zip_path)
+    if not zip_path.is_file() or zip_path.stat().st_size == 0:
+        raise RuntimeError("ZIP file not found or empty")
+    validate_zip(zip_path)
+
+    last_error = None
+    for attempt in range(2):
+        names = modified_file_names(order_id, item_id, token)
+        final_name = next_modified_name(model_name or zip_path.stem, names)
+        boundary = f"----Monopoqo{uuid.uuid4().hex}"
+        request_id = str(uuid.uuid4())
+        file_bytes = zip_path.read_bytes()
+        chunks = []
+        for field, value in (
+            ("category", "MODIFIED_MODEL"),
+            ("userVisible", "false"),
+            ("requestId", request_id),
+        ):
+            chunks.append(
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="{field}"\r\n\r\n'
+                f"{value}\r\n".encode("utf-8")
+            )
+        chunks.append(
+            (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="files"; '
+                f'filename="{final_name}"\r\n'
+                "Content-Type: application/zip\r\n\r\n"
+            ).encode("utf-8")
+        )
+        chunks.append(file_bytes)
+        chunks.append(f"\r\n--{boundary}--\r\n".encode("utf-8"))
+        body = b"".join(chunks)
+        url = (
+            f"{API_BASE}/orders/{order_id}/items/{item_id}/"
+            "modified-texture-files"
+        )
+        request = urllib.request.Request(
+            url,
+            data=body,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "User-Agent": "Monopoqo-Hub/1.5",
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=300) as response:
+                text = response.read().decode("utf-8", errors="ignore")
+                try:
+                    payload = json.loads(text) if text else {}
+                except json.JSONDecodeError:
+                    payload = {}
+            if isinstance(payload, dict) and payload.get("success") is False:
+                raise RuntimeError(
+                    payload.get("message") or payload.get("error") or "Upload rejected"
+                )
+            break
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            if exc.code == 401:
+                raise AuthExpired("登录已过期，请重新打开订单页面登录") from exc
+            if exc.code == 409 and attempt == 0:
+                time.sleep(0.5)
+                continue
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", errors="ignore")
+            except Exception:
+                pass
+            raise RuntimeError(f"Upload HTTP {exc.code}: {detail}") from exc
+
+    verified = False
+    try:
+        after = modified_file_names(order_id, item_id, token)
+        verified = final_name in after
+    except Exception:
+        verified = False
+    return {
+        "file_name": final_name,
+        "verified": verified,
+        "request_id": request_id,
+        "size": zip_path.stat().st_size,
+    }
 
 
 def process_import(job_id, orders, token, selections=None):
@@ -893,8 +1053,55 @@ class Handler(BaseHTTPRequestHandler):
                 if not token or not order_id:
                     self._json(400, {"ok": False, "error": "order/token missing"})
                     return
+                remember_token(token)
                 data = collect_order_models(order_id, token)
                 self._json(200, {"ok": True, **data})
+                return
+            if parsed.path == "/api/session":
+                payload = read_json(self)
+                token = str(payload.get("token") or "")
+                if not token or token == "null":
+                    self._json(400, {"ok": False, "error": "token missing"})
+                    return
+                remember_token(token)
+                self._json(200, {"ok": True})
+                return
+            if parsed.path == "/api/upload-modified":
+                payload = read_json(self)
+                order_id = payload.get("order_id") or payload.get("orderId")
+                item_id = payload.get("item_id") or payload.get("itemId")
+                zip_path = payload.get("zip_path")
+                model_name = str(payload.get("model_name") or "")
+                if not order_id or not item_id or not zip_path:
+                    self._json(400, {"ok": False, "error": "order/item/zip_path missing"})
+                    return
+                token = cached_token()
+                if not token:
+                    self._json(
+                        401,
+                        {
+                            "ok": False,
+                            "code": "AUTH_REQUIRED",
+                            "error": "没有可用的登录状态，请打开一次订单页面登录",
+                        },
+                    )
+                    return
+                try:
+                    result = upload_modified_zip(
+                        order_id, item_id, zip_path, token, model_name
+                    )
+                    self._json(200, {"ok": True, **result})
+                except AuthExpired as exc:
+                    self._json(
+                        401,
+                        {"ok": False, "code": "AUTH_EXPIRED", "error": str(exc)},
+                    )
+                except Exception as exc:
+                    log.exception("modified model upload failed")
+                    self._json(
+                        400,
+                        {"ok": False, "code": "UPLOAD_FAILED", "error": str(exc)},
+                    )
                 return
             if parsed.path == "/api/import":
                 payload = read_json(self)
@@ -911,6 +1118,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not token or not isinstance(orders, list) or not orders:
                     self._json(400, {"ok": False, "error": "orders/token missing"})
                     return
+                remember_token(token)
                 if not payload.get("confirmOverwrite"):
                     existing = []
                     for request_order in orders:

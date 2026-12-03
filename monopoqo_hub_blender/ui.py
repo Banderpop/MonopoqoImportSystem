@@ -53,6 +53,25 @@ class MPQ_PT_main(Panel):
                 text="\u5bfc\u51fa\u5f53\u524d\u6a21\u578b ZIP",
                 icon="EXPORT",
             )
+            if (
+                active.get("monopoqo_order_id") is not None
+                and active.get("monopoqo_item_id") is not None
+            ):
+                upload_row = box.row()
+                upload_row.enabled = not bool(state.get("uploading"))
+                upload_row.operator(
+                    "monopoqo.upload_modified",
+                    text="\u4e00\u952e\u4e0a\u4f20\u4fee\u6539\u540e\u6a21\u578b",
+                    icon="EXPORT",
+                )
+                if state.get("upload_message"):
+                    icon = "CHECKMARK" if state.get("upload_ok") else "ERROR"
+                    box.label(text=state["upload_message"], icon=icon)
+            else:
+                box.label(
+                    text="\u91cd\u65b0\u5bfc\u5165\u540e\u53ef\u7528\u4e00\u952e\u4e0a\u4f20",
+                    icon="INFO",
+                )
             box.label(text="ZIP \u4e0d\u4fee\u6539 OBJ/MTL/JPG", icon="INFO")
         else:
             box.label(

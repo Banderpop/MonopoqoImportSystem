@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "monopoqo_hub_blender"
-version = "0.2.2"
+version = "0.3.0"
 name = "Monopoqo Hub Import"
 tagline = "Import Monopoqo order packages from the local Hub"
 maintainer = "Monopoqo Hub Contributors"

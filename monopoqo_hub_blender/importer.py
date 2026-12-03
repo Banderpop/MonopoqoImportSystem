@@ -43,7 +43,7 @@ def _move_to_collection(obj, collection):
             owner.objects.unlink(obj)
 
 
-def _import_obj(path, name, collection, order, item_id):
+def _import_obj(path, name, collection, order, order_id, item_id):
     before = set(bpy.data.objects)
     bpy.ops.wm.obj_import(filepath=str(path))
     created = [obj for obj in bpy.data.objects if obj not in before]
@@ -75,6 +75,7 @@ def _import_obj(path, name, collection, order, item_id):
     model.name = name
     model.data.name = f"{name}_mesh"
     model["monopoqo_order"] = order
+    model["monopoqo_order_id"] = order_id
     model["monopoqo_item_id"] = item_id
     model["monopoqo_import_source"] = "hub_original_model"
     model["monopoqo_source_obj"] = str(path)
@@ -113,6 +114,7 @@ def import_job(job):
                     model_name,
                     collection,
                     order_number,
+                    order.get("order_id"),
                     item.get("item_id"),
                 )
                 imported += 1

@@ -59,3 +59,12 @@ def complete(url, job_id, success, message=""):
         "/api/blender/complete",
         {"job_id": job_id, "success": bool(success), "message": message},
     )
+
+
+def upload_modified(url, payload):
+    return _request(
+        url,
+        "/api/upload-modified",
+        payload,
+        timeout=300,
+    )

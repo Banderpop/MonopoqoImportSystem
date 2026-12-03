@@ -88,9 +88,44 @@ class MPQ_OT_export_modified(Operator):
         return {"FINISHED"}
 
 
+class MPQ_OT_upload_modified(Operator):
+    bl_idname = "monopoqo.upload_modified"
+    bl_label = "Upload Modified Model"
+    bl_description = "Upload the current model ZIP to the Monopoqo order"
+    bl_options = {"REGISTER"}
+
+    @classmethod
+    def poll(cls, context):
+        obj = context.active_object
+        return (
+            obj is not None
+            and obj.type == "MESH"
+            and obj.get("monopoqo_source_obj") is not None
+            and obj.get("monopoqo_order_id") is not None
+            and obj.get("monopoqo_item_id") is not None
+        )
+
+    def execute(self, context):
+        root = _root()
+        if root is None:
+            return {"CANCELLED"}
+        addon = context.preferences.addons.get(__package__)
+        prefs = addon.preferences if addon else None
+        if prefs is None:
+            return {"CANCELLED"}
+        try:
+            root.start_upload(context.active_object, prefs.hub_url)
+        except Exception as exc:
+            self.report({"ERROR"}, f"Upload failed: {exc}")
+            return {"CANCELLED"}
+        self.report({"INFO"}, "Uploading modified model...")
+        return {"FINISHED"}
+
+
 classes = (
     MPQ_OT_check_now,
     MPQ_OT_open_dashboard,
     MPQ_OT_open_root,
     MPQ_OT_export_modified,
+    MPQ_OT_upload_modified,
 )

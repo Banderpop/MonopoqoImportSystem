@@ -666,6 +666,13 @@
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
 
+  const initialToken = readAdminToken();
+  if (initialToken && initialToken !== "null") {
+    chrome.runtime
+      .sendMessage({ type: "monopoqo-hub-session", payload: { token: initialToken } })
+      .catch(() => {});
+  }
+
   setInterval(() => {
     if (!hasOrderModal() && !modelPicker.hidden) {
       lastModalSeen = false;

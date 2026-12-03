@@ -6,9 +6,15 @@
     "blender": "0.2.2",
     "zbrush": "0.1.2"
   },
-  "source": {
-    "blender": "0.2.2"
+  "next": {
+    "suite": "1.1.0",
+    "hub": "1.5.0",
+    "edge": "2.6.0",
+    "blender": "0.3.0"
   },
-  "updated": "2026-12-02",
-  "notes": "Main represents the 1.0.1 distribution. Experimental Blender 0.2.3 work is on branch experimental/blender-0.2.3."
+  "source": {
+    "blender": "0.3.0"
+  },
+  "updated": "2026-12-03",
+  "notes": "Main is the 1.0.1 distribution. Feature branch feature/one-click-upload contains the 1.1.0 upload work."
 }

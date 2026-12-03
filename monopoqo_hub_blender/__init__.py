@@ -7,18 +7,19 @@ import queue
 import threading
 import time
 import webbrowser
+from pathlib import Path
 
 import bpy
 
-from . import client, importer, operators, ui
+from . import client, exporter, importer, operators, ui, uploader
 from .preferences import MPQ_AddonPreferences
 
-ADDON_VERSION = "0.2.2"
+ADDON_VERSION = "0.3.0"
 
 bl_info = {
     "name": "Monopoqo Hub Import",
     "author": "Monopoqo Hub Contributors",
-    "version": (0, 2, 2),
+    "version": (0, 3, 0),
     "blender": (4, 2, 0),
     "location": "3D Viewport > Sidebar (N) > Monopoqo",
     "description": "Receive Monopoqo order imports from the local Hub",
@@ -38,11 +39,16 @@ _state = {
     "root": "",
     "message": "Starting Hub connection...",
     "last_job": "",
+    "uploading": False,
+    "upload_message": "",
+    "upload_ok": None,
 }
 _jobs = queue.Queue()
 _wake = threading.Event()
 _stop = threading.Event()
 _thread = None
+_upload_thread = None
+_upload_dirty = False
 _timer_registered = False
 _hub_url = client.DEFAULT_HUB_URL
 
@@ -61,6 +67,74 @@ def get_state():
 def set_state(**values):
     with _state_lock:
         _state.update(values)
+
+
+def _redraw():
+    try:
+        for window in bpy.context.window_manager.windows:
+            for area in window.screen.areas:
+                area.tag_redraw()
+    except Exception:
+        pass
+
+
+def _upload_worker(order_id, item_id, model_name, zip_path, hub_url):
+    global _upload_dirty
+    try:
+        message, final_path = uploader.upload_zip(
+            order_id, item_id, model_name, zip_path, hub_url
+        )
+        _upload_dirty = True
+        set_state(
+            uploading=False,
+            upload_ok=True,
+            upload_message=message,
+            message=f"Uploaded: {final_path.name}",
+        )
+        print("Monopoqo upload:", message)
+    except Exception as exc:
+        _upload_dirty = True
+        set_state(
+            uploading=False,
+            upload_ok=False,
+            upload_message=f"{type(exc).__name__}: {exc}",
+        )
+        print("Monopoqo upload failed:", exc)
+
+
+def start_upload(obj, hub_url):
+    global _upload_thread
+    if get_state().get("uploading"):
+        raise RuntimeError("已有上传任务正在进行")
+    order_id = obj.get("monopoqo_order_id")
+    item_id = obj.get("monopoqo_item_id")
+    if order_id is None or item_id is None:
+        raise RuntimeError("当前模型没有关联订单，请重新从 Hub 导入")
+    model_name = obj.get("monopoqo_model_name") or obj.name
+    zip_path = uploader.build_zip(obj)
+    set_state(
+        uploading=True,
+        upload_ok=None,
+        upload_message="正在上传修改后模型...",
+        message=f"Uploading {Path(zip_path).name}...",
+    )
+    global _upload_dirty
+    _upload_dirty = True
+    _upload_thread = threading.Thread(
+        target=_upload_worker,
+        args=(order_id, item_id, model_name, zip_path, hub_url),
+        name="monopoqo-upload",
+        daemon=True,
+    )
+    _upload_thread.start()
+
+
+def _tick_upload():
+    global _upload_dirty
+    if get_state().get("uploading") or _upload_dirty:
+        _redraw()
+        _upload_dirty = False
+    return 0.5
 
 
 def _worker():
@@ -125,6 +199,7 @@ def register():
     _thread.start()
     if not _timer_registered:
         bpy.app.timers.register(_process_queue, first_interval=0.2, persistent=True)
+        bpy.app.timers.register(_tick_upload, first_interval=0.5, persistent=True)
         _timer_registered = True
 
 
@@ -138,6 +213,10 @@ def unregister():
     if _timer_registered:
         try:
             bpy.app.timers.unregister(_process_queue)
+        except ValueError:
+            pass
+        try:
+            bpy.app.timers.unregister(_tick_upload)
         except ValueError:
             pass
         _timer_registered = False

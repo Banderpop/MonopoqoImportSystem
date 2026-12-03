@@ -106,6 +106,20 @@ Edge 在 Blender 按钮下方显示每个商品的滑块：
 - Edge 选择 **不导入** 的商品会被跳过，但仍保留商品编号空位
 - 重复导入同一订单时先返回确认错误，Edge 确认后才覆盖原文件夹
 
+## 一键上传修改后模型
+
+Blender 调用 Hub 的 `/api/upload-modified`：
+
+- Hub 在内存缓存 Edge 传来的 admin token
+- 查询已有 `MODIFIED_MODEL` 文件
+- 计算下一个 `2-`、`3-` 前缀
+- 上传到：
+  ```text
+  /orders/{order_id}/items/{item_id}/modified-texture-files
+  ```
+- 上传后回查文件列表确认
+- token 只存内存，Hub 重启或超过 8 小时需要重新打开订单页面
+
 ## 开发与测试
 
 Hub 只使用 Python 标准库。

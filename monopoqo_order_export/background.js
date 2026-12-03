@@ -70,6 +70,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === "monopoqo-hub-session") {
+    fetch("http://127.0.0.1:8790/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(message.payload || {}),
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        sendResponse({ ok: response.ok && data?.ok !== false, data });
+      })
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+
   if (message.type === "monopoqo-hub-models") {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 28000);

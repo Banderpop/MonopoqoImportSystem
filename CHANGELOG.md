@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.0 - Unreleased
+
+One-click upload work.
+
+- Hub 1.5.0
+- Edge 2.6.0
+- Blender add-on 0.3.0
+
+### Added
+
+- Hub remembers the Edge admin token in memory for background uploads.
+- Blender panel adds **一键上传修改后模型**.
+- Hub uploads the ZIP to `modified-texture-files` as `MODIFIED_MODEL`.
+- Existing modified-model files are checked before upload.
+- ZIP name gets the next available `2-`, `3-` prefix.
+- Upload is verified by querying the file list after the request.
+- Local ZIP is renamed to the final uploaded filename.
+
+### Notes
+
+- Upload without the order page works while the cached token is valid.
+- If the token is missing or expired, open the order page once to refresh it.
+- Real API upload still needs one end-to-end verification with a real order.
+
 ## 1.0.1 - 2026-12-02
 
 Distribution suite: Edge + Hub + Blender.
