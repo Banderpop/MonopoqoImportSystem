@@ -17,6 +17,10 @@ One-click upload work.
 - ZIP name gets the next available `2-`, `3-` prefix.
 - Upload is verified by querying the file list after the request.
 - Local ZIP is renamed to the final uploaded filename.
+- Blender export is non-destructive: current OBJ is written into the ZIP staging area, not over the source OBJ.
+- Model selector shows upload date and file size, and each product row can be collapsed.
+- Hub persists recent job history to `hub_jobs.json`.
+- Distribution suite has one root `start_hub.bat`; the duplicate `hub/start_hub.bat` is removed.
 - Fixed upload prefix parsing for order numbers that begin with digits (e.g. `1021-...`).
 
 ### Notes

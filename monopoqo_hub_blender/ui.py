@@ -72,7 +72,10 @@ class MPQ_PT_main(Panel):
                     text="\u91cd\u65b0\u5bfc\u5165\u540e\u53ef\u7528\u4e00\u952e\u4e0a\u4f20",
                     icon="INFO",
                 )
-            box.label(text="ZIP \u4e0d\u4fee\u6539 OBJ/MTL/JPG", icon="INFO")
+            box.label(
+                text="\u6e90\u6587\u4ef6\u4e0d\u8986\u76d6\uff0cZIP \u4f7f\u7528\u5f53\u524d OBJ",
+                icon="INFO",
+            )
         else:
             box.label(
                 text="\u8bf7\u9009\u62e9\u4e00\u4e2a\u4ece Hub \u5bfc\u5165\u7684\u6a21\u578b",

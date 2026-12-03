@@ -14,12 +14,12 @@ import bpy
 from . import client, exporter, importer, operators, ui, uploader
 from .preferences import MPQ_AddonPreferences
 
-ADDON_VERSION = "0.3.0"
+ADDON_VERSION = "0.3.2"
 
 bl_info = {
     "name": "Monopoqo Hub Import",
     "author": "Monopoqo Hub Contributors",
-    "version": (0, 3, 0),
+    "version": (0, 3, 2),
     "blender": (4, 2, 0),
     "location": "3D Viewport > Sidebar (N) > Monopoqo",
     "description": "Receive Monopoqo order imports from the local Hub",
@@ -78,11 +78,11 @@ def _redraw():
         pass
 
 
-def _upload_worker(order_id, item_id, model_name, zip_path, hub_url):
+def _upload_worker(order_id, item_id, order_number, model_name, zip_path, hub_url):
     global _upload_dirty
     try:
         message, final_path = uploader.upload_zip(
-            order_id, item_id, model_name, zip_path, hub_url
+            order_id, item_id, order_number, model_name, zip_path, hub_url
         )
         _upload_dirty = True
         set_state(
@@ -111,6 +111,7 @@ def start_upload(obj, hub_url):
     if order_id is None or item_id is None:
         raise RuntimeError("当前模型没有关联订单，请重新从 Hub 导入")
     model_name = obj.get("monopoqo_model_name") or obj.name
+    order_number = obj.get("monopoqo_order") or ""
     zip_path = uploader.build_zip(obj)
     set_state(
         uploading=True,
@@ -122,7 +123,7 @@ def start_upload(obj, hub_url):
     _upload_dirty = True
     _upload_thread = threading.Thread(
         target=_upload_worker,
-        args=(order_id, item_id, model_name, zip_path, hub_url),
+        args=(order_id, item_id, order_number, model_name, zip_path, hub_url),
         name="monopoqo-upload",
         daemon=True,
     )

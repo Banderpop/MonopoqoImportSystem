@@ -249,9 +249,25 @@
     MODIFIED_MODEL: "修改后模型",
   };
 
-  function shorten(value, max = 20) {
+  function shorten(value, max = 24) {
     const text = String(value || "");
     return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+  }
+
+  function formatDate(value) {
+    const text = String(value || "");
+    if (!text) return "";
+    const date = new Date(text);
+    if (Number.isNaN(date.getTime())) return "";
+    return `${date.getMonth() + 1}/${date.getDate()}`;
+  }
+
+  function formatSize(value) {
+    const size = Number(value) || 0;
+    if (!size) return "";
+    if (size >= 1024 * 1024) return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+    if (size >= 1024) return `${Math.round(size / 1024)} KB`;
+    return `${size} B`;
   }
 
   function modelOrderKey(order) {
@@ -303,10 +319,23 @@
       const wrapper = document.createElement("div");
       wrapper.className = "model-picker-item";
 
+      const head = document.createElement("div");
+      head.className = "model-picker-head";
       const title = document.createElement("div");
       title.className = "model-picker-title";
       title.textContent = item.name || `商品 ${item.item_index || ""}`;
-      wrapper.appendChild(title);
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "model-picker-toggle";
+      toggle.textContent = "▾";
+      toggle.title = "收起/展开";
+      toggle.addEventListener("click", () => {
+        const collapsed = wrapper.classList.toggle("is-collapsed");
+        toggle.textContent = collapsed ? "▸" : "▾";
+      });
+      head.appendChild(title);
+      head.appendChild(toggle);
+      wrapper.appendChild(head);
 
       const candidates = Array.isArray(item.candidates) ? item.candidates : [];
       const choices = [{ skip: true }, ...candidates];
@@ -344,7 +373,20 @@
           MODEL_CATEGORY_LABELS[String(candidate.category || "").toUpperCase()] ||
           candidate.category ||
           "模型";
-        label.textContent = `${category} · ${shorten(candidate.file_name, 24)}`;
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "model-candidate-name";
+        nameSpan.textContent = `${category} · ${shorten(candidate.file_name, 24)}`;
+        label.appendChild(nameSpan);
+        const meta = [
+          formatDate(candidate.created_at),
+          formatSize(candidate.size),
+        ].filter(Boolean);
+        if (meta.length) {
+          const metaSpan = document.createElement("span");
+          metaSpan.className = "model-candidate-meta";
+          metaSpan.textContent = meta.join(" · ");
+          label.appendChild(metaSpan);
+        }
         label.title = candidate.file_name || "";
         label.setAttribute("aria-pressed", "false");
         label.addEventListener("click", () => applyIndex(index + 1));

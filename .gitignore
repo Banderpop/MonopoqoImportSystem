@@ -9,6 +9,7 @@ monopoqo_hub/runtime/
 monopoqo_hub/hub_config.json
 monopoqo_hub/hub.log
 monopoqo_hub/hub_error.txt
+monopoqo_hub/hub_jobs.json
 
 # Python caches
 __pycache__/

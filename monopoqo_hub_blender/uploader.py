@@ -12,13 +12,14 @@ def build_zip(obj):
     return exporter.export_modified_zip(obj)
 
 
-def upload_zip(order_id, item_id, model_name, zip_path, hub_url):
+def upload_zip(order_id, item_id, order_number, model_name, zip_path, hub_url):
     zip_path = Path(zip_path)
     response = client.upload_modified(
         hub_url,
         {
             "order_id": order_id,
             "item_id": item_id,
+            "order_number": order_number or "",
             "zip_path": str(zip_path),
             "model_name": model_name,
         },
@@ -51,6 +52,7 @@ def build_and_upload(obj, hub_url):
     return upload_zip(
         order_id,
         item_id,
+        obj.get("monopoqo_order") or "",
         obj.get("monopoqo_model_name") or obj.name,
         zip_path,
         hub_url,

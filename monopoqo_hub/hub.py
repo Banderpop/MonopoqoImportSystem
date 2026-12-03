@@ -47,6 +47,7 @@ log = logging.getLogger("monopoqo-hub")
 CONFIG = {"root_dir": "", "port": PORT, "zbrush_exe": ""}
 JOBS = {}
 JOBS_LOCK = threading.Lock()
+JOBS_PATH = ROOT / "hub_jobs.json"
 BLENDER = {"last_seen": 0.0, "version": "", "source": ""}
 BLENDER_LOCK = threading.Lock()
 SESSION = {"token": "", "updated": 0.0}
@@ -285,11 +286,44 @@ def unique_order_dir(root, name):
     return Path(root) / f"{name} ({index})", index
 
 
+def save_jobs():
+    with JOBS_LOCK:
+        jobs = sorted(JOBS.values(), key=lambda item: item.get("created", 0), reverse=True)[:100]
+        snapshot = json.loads(json.dumps(jobs, ensure_ascii=False))
+    try:
+        temp = JOBS_PATH.with_suffix(".tmp")
+        temp.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2), encoding="utf-8")
+        temp.replace(JOBS_PATH)
+    except Exception:
+        log.exception("could not persist jobs")
+
+
+def load_jobs():
+    if not JOBS_PATH.is_file():
+        return
+    try:
+        jobs = json.loads(JOBS_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        log.exception("could not load jobs")
+        return
+    if not isinstance(jobs, list):
+        return
+    with JOBS_LOCK:
+        for job in jobs:
+            if not isinstance(job, dict) or not job.get("id"):
+                continue
+            if job.get("status") in {"downloading", "queued", "delivering"}:
+                job["status"] = "error"
+                job["message"] = "Hub 重启，任务中断；请在 Edge 重新发起"
+            JOBS[job["id"]] = job
+
+
 def update_job(job_id, **values):
     with JOBS_LOCK:
         job = JOBS.get(job_id)
         if job:
             job.update(values)
+    save_jobs()
 
 
 def collect_order_models(order_id, token):
@@ -370,6 +404,10 @@ def collect_order_models(order_id, token):
                     or file.get("file_name")
                     or str(file.get("id") or ""),
                     "created_at": file.get("created_at") or "",
+                    "size": file.get("file_size")
+                    or file.get("size")
+                    or file.get("file_size_bytes")
+                    or 0,
                 }
                 for file in candidates
             ],
@@ -447,11 +485,21 @@ def next_modified_name(base_name, existing_names):
     return f"{max_prefix + 1}-{base_zip}"
 
 
-def upload_modified_zip(order_id, item_id, zip_path, token, model_name):
+def upload_modified_zip(order_id, item_id, zip_path, token, model_name, expected_order_number=""):
     zip_path = Path(zip_path)
     if not zip_path.is_file() or zip_path.stat().st_size == 0:
         raise RuntimeError("ZIP file not found or empty")
     validate_zip(zip_path)
+    if expected_order_number:
+        order = api_get(f"/orders/{order_id}", token)
+        if str(order.get("order_number") or "") != str(expected_order_number):
+            raise RuntimeError(
+                f"Order mismatch: selected object is {expected_order_number}, "
+                f"target order is {order.get('order_number')}"
+            )
+    items = api_get(f"/orders/{order_id}/items", token)
+    if not any(str(item.get("id")) == str(item_id) for item in items):
+        raise RuntimeError("Selected item does not belong to this order")
 
     last_error = None
     for attempt in range(2):
@@ -922,6 +970,7 @@ def start_zbrush_import(orders, token):
             "orders": len(orders),
             "payload": None,
         }
+    save_jobs()
     threading.Thread(
         target=process_zbrush_import,
         args=(job_id, orders, token),
@@ -943,6 +992,7 @@ def start_import(orders, token, selections=None):
     }
     with JOBS_LOCK:
         JOBS[job_id] = job
+    save_jobs()
     threading.Thread(
         target=process_import,
         args=(job_id, orders, token, selections),
@@ -1080,8 +1130,22 @@ class Handler(BaseHTTPRequestHandler):
                 item_id = payload.get("item_id") or payload.get("itemId")
                 zip_path = payload.get("zip_path")
                 model_name = str(payload.get("model_name") or "")
+                expected_order_number = str(payload.get("order_number") or "")
                 if not order_id or not item_id or not zip_path:
                     self._json(400, {"ok": False, "error": "order/item/zip_path missing"})
+                    return
+                root = Path(CONFIG.get("root_dir") or "").expanduser().resolve()
+                zip_resolved = Path(zip_path).expanduser().resolve()
+                if not root.is_dir():
+                    self._json(409, {"ok": False, "error": "Hub 根目录未设置"})
+                    return
+                try:
+                    zip_resolved.relative_to(root)
+                except ValueError:
+                    self._json(
+                        400,
+                        {"ok": False, "error": "ZIP 不在 Hub 订单根目录内，拒绝上传"},
+                    )
                     return
                 token = cached_token()
                 if not token:
@@ -1096,7 +1160,12 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 try:
                     result = upload_modified_zip(
-                        order_id, item_id, zip_path, token, model_name
+                        order_id,
+                        item_id,
+                        zip_path,
+                        token,
+                        model_name,
+                        expected_order_number,
                     )
                     self._json(200, {"ok": True, **result})
                 except AuthExpired as exc:
@@ -1247,6 +1316,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 
 def main():
     load_config()
+    load_jobs()
     log.info("starting Hub root=%s port=%s", CONFIG.get("root_dir"), CONFIG.get("port"))
     try:
         server = ThreadingHTTPServer(("127.0.0.1", int(CONFIG.get("port") or PORT)), Handler)

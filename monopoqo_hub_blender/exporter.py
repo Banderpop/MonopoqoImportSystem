@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import re
+import shutil
+import uuid
 import zipfile
 from pathlib import Path
 
@@ -61,7 +63,7 @@ def _material_images(obj):
     return images
 
 
-def save_object_textures(obj):
+def save_object_textures(obj, folder=None):
     """Save dirty texture images used by the current object to their files."""
     saved = []
     for image in _material_images(obj):
@@ -72,6 +74,13 @@ def save_object_textures(obj):
         if not image.is_dirty:
             continue
         path = Path(bpy.path.abspath(image.filepath))
+        if folder is not None:
+            try:
+                path.resolve().relative_to(Path(folder).resolve())
+            except ValueError as exc:
+                raise RuntimeError(
+                    f"Texture {image.name} is outside the model folder: {path}"
+                ) from exc
         try:
             image.save()
         except Exception as exc:
@@ -98,19 +107,71 @@ def _find_mtl(folder, source_obj):
     return candidates[0] if candidates else None
 
 
+def _export_staged_obj(obj, source_obj, folder, stage):
+    mtl = _find_mtl(folder, source_obj)
+    if mtl is None:
+        raise RuntimeError("No MTL in the current model folder")
+    target = stage / source_obj.name
+    selected_before = list(bpy.context.selected_objects)
+    active_before = bpy.context.view_layer.objects.active
+    try:
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.wm.obj_export(
+            filepath=str(target),
+            export_selected_objects=True,
+            apply_modifiers=True,
+            export_uv=True,
+            export_normals=True,
+            export_materials=True,
+            export_triangulated_mesh=False,
+            export_object_groups=False,
+            export_material_groups=False,
+            export_vertex_groups=False,
+            export_smooth_groups=False,
+            forward_axis="NEGATIVE_Z",
+            up_axis="Y",
+            global_scale=1.0,
+            apply_transform=True,
+        )
+    except Exception as exc:
+        raise RuntimeError(f"Could not export OBJ: {exc}") from exc
+    finally:
+        bpy.ops.object.select_all(action="DESELECT")
+        for item in selected_before:
+            item.select_set(True)
+        bpy.context.view_layer.objects.active = active_before
+
+    lines = target.read_text(encoding="utf-8", errors="ignore").splitlines()
+    replaced = False
+    for index, line in enumerate(lines):
+        if line.lower().startswith("mtllib "):
+            lines[index] = f"mtllib {mtl.name}"
+            replaced = True
+            break
+    if not replaced:
+        lines.insert(0, f"mtllib {mtl.name}")
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return target, mtl
+
+
 def export_modified_zip(obj):
-    save_object_textures(obj)
     source_folder = Path(str(obj.get("monopoqo_source_folder") or ""))
     source_obj = Path(str(obj.get("monopoqo_source_obj") or ""))
     if not source_obj.is_file():
         raise RuntimeError("Source OBJ not found; re-import the order from Hub")
     folder = source_folder if source_folder.is_dir() else source_obj.parent
+    save_object_textures(obj, folder)
     files = _model_files(folder, source_obj)
-    if not any(path.suffix.lower() == ".obj" for path in files):
-        raise RuntimeError("No OBJ in the current model folder")
+    images = [
+        path
+        for path in files
+        if path.suffix.lower() in {".jpg", ".jpeg", ".png"}
+    ]
     if not any(path.suffix.lower() == ".mtl" for path in files):
         raise RuntimeError("No MTL in the current model folder")
-    if not any(path.suffix.lower() in {".jpg", ".jpeg", ".png"} for path in files):
+    if not images:
         raise RuntimeError("No JPG/PNG texture in the current model folder")
 
     model_name = safe_name(obj.get("monopoqo_model_name") or obj.name, "model")
@@ -118,12 +179,18 @@ def export_modified_zip(obj):
     export_dir = order_dir / "_exports"
     export_dir.mkdir(parents=True, exist_ok=True)
     target = export_dir / f"{model_name}.zip"
-
-    with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for file in files:
-            archive.write(file, arcname=file.name)
+    stage = export_dir / f".stage_{uuid.uuid4().hex}"
+    stage.mkdir(parents=True, exist_ok=False)
+    try:
+        staged_obj, mtl = _export_staged_obj(obj, source_obj, folder, stage)
+        with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.write(staged_obj, arcname=source_obj.name)
+            archive.write(mtl, arcname=mtl.name)
+            for image in images:
+                archive.write(image, arcname=image.name)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
     return target
-
 
 def reveal(path):
     try:
