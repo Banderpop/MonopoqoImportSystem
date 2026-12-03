@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import time
 import uuid
 import zipfile
 from pathlib import Path
@@ -152,7 +153,36 @@ def _export_staged_obj(obj, source_obj, folder, stage):
     if not replaced:
         lines.insert(0, f"mtllib {mtl.name}")
     target.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return target, mtl
+    generated_mtl = target.with_suffix(".mtl")
+    if not generated_mtl.is_file():
+        raise RuntimeError("Blender did not create an MTL for the exported OBJ")
+    final_mtl = stage / mtl.name
+    if generated_mtl != final_mtl:
+        shutil.copyfile(generated_mtl, final_mtl)
+
+    # Blender may not write map_Kd when the image node is not connected.
+    # Keep the original MTL's texture reference so the uploaded ZIP still links it.
+    try:
+        original_lines = mtl.read_text(encoding="utf-8", errors="ignore").splitlines()
+        map_line = next(
+            (line for line in original_lines if line.lower().startswith("map_kd ")),
+            "",
+        )
+        generated_lines = final_mtl.read_text(
+            encoding="utf-8", errors="ignore"
+        ).splitlines()
+        if map_line and not any(
+            line.lower().startswith("map_kd ") for line in generated_lines
+        ):
+            with_map = []
+            for line in generated_lines:
+                with_map.append(line)
+                if line.lower().startswith("newmtl "):
+                    with_map.append(map_line)
+            final_mtl.write_text("\n".join(with_map) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+    return target, final_mtl
 
 
 def export_modified_zip(obj):
@@ -178,17 +208,30 @@ def export_modified_zip(obj):
     export_dir = order_dir / "_exports"
     export_dir.mkdir(parents=True, exist_ok=True)
     target = export_dir / f"{model_name}.zip"
+    temp_zip = export_dir / f".{model_name}.{uuid.uuid4().hex}.tmp.zip"
     stage = export_dir / f".stage_{uuid.uuid4().hex}"
     stage.mkdir(parents=True, exist_ok=False)
     try:
         staged_obj, mtl = _export_staged_obj(obj, source_obj, folder, stage)
-        with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        with zipfile.ZipFile(temp_zip, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.write(staged_obj, arcname=source_obj.name)
             archive.write(mtl, arcname=mtl.name)
             for image in images:
                 archive.write(image, arcname=image.name)
+        try:
+            if target.exists():
+                target.unlink()
+            temp_zip.replace(target)
+        except OSError:
+            fallback = export_dir / f"{model_name}-{time.strftime('%Y%m%d-%H%M%S')}.zip"
+            temp_zip.replace(fallback)
+            target = fallback
     finally:
         shutil.rmtree(stage, ignore_errors=True)
+        try:
+            temp_zip.unlink(missing_ok=True)
+        except OSError:
+            pass
     return target
 
 def reveal(path):

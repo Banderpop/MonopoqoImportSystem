@@ -22,6 +22,8 @@ One-click upload work.
 - Hub persists recent job history to `hub_jobs.json`.
 - Distribution suite has one root `start_hub.bat`; the duplicate `hub/start_hub.bat` is removed.
 - Fixed Blender 4.5 OBJ export: removed the unsupported `apply_transform` keyword.
+- Export writes a temporary ZIP and falls back to a new name when the old ZIP is locked or read-only.
+- ZIP MTL keeps a texture reference and uses material names matching the exported OBJ.
 - Fixed upload prefix parsing for order numbers that begin with digits (e.g. `1021-...`).
 
 ### Notes
