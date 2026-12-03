@@ -160,26 +160,45 @@ def _export_staged_obj(obj, source_obj, folder, stage):
     if generated_mtl != final_mtl:
         shutil.copyfile(generated_mtl, final_mtl)
 
-    # Blender may not write map_Kd when the image node is not connected.
-    # Keep the original MTL's texture reference so the uploaded ZIP still links it.
+    # Blender may write absolute texture paths. Replace map_* lines with the
+    # original MTL references so the ZIP remains relative and portable.
     try:
         original_lines = mtl.read_text(encoding="utf-8", errors="ignore").splitlines()
-        map_line = next(
-            (line for line in original_lines if line.lower().startswith("map_kd ")),
-            "",
-        )
+        original_maps = {}
+        for line in original_lines:
+            if line.lower().startswith("map_"):
+                original_maps[line.split(None, 1)[0].lower()] = line
         generated_lines = final_mtl.read_text(
             encoding="utf-8", errors="ignore"
         ).splitlines()
-        if map_line and not any(
-            line.lower().startswith("map_kd ") for line in generated_lines
-        ):
+        normalized = []
+        for line in generated_lines:
+            lower = line.lower()
+            if lower.startswith("map_"):
+                key = line.split(None, 1)[0].lower()
+                if key in original_maps:
+                    normalized.append(original_maps[key])
+                    continue
+                parts = line.split()
+                if len(parts) >= 2:
+                    normalized.append(f"{parts[0]} {Path(parts[-1]).name}")
+                    continue
+            normalized.append(line)
+        if "map_kd" not in {
+            line.split(None, 1)[0].lower()
+            for line in normalized
+            if line.lower().startswith("map_")
+        } and "map_kd" in original_maps:
             with_map = []
-            for line in generated_lines:
+            for line in normalized:
                 with_map.append(line)
                 if line.lower().startswith("newmtl "):
-                    with_map.append(map_line)
-            final_mtl.write_text("\n".join(with_map) + "\n", encoding="utf-8")
+                    with_map.append(original_maps["map_kd"])
+            normalized = with_map
+        if normalized != generated_lines:
+            final_mtl.write_text(
+                "\n".join(normalized) + "\n", encoding="utf-8"
+            )
     except OSError:
         pass
     return target, final_mtl

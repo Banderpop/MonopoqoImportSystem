@@ -24,6 +24,7 @@ One-click upload work.
 - Fixed Blender 4.5 OBJ export: removed the unsupported `apply_transform` keyword.
 - Export writes a temporary ZIP and falls back to a new name when the old ZIP is locked or read-only.
 - ZIP MTL keeps a texture reference and uses material names matching the exported OBJ.
+- MTL texture paths are normalized to relative image names instead of absolute local paths.
 - Fixed upload prefix parsing for order numbers that begin with digits (e.g. `1021-...`).
 
 ### Notes

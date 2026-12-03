@@ -552,8 +552,11 @@ def upload_modified_zip(order_id, item_id, zip_path, token, model_name, expected
                 except json.JSONDecodeError:
                     payload = {}
             if isinstance(payload, dict) and payload.get("success") is False:
+                detail = json.dumps(payload, ensure_ascii=False)
                 raise RuntimeError(
-                    payload.get("message") or payload.get("error") or "Upload rejected"
+                    payload.get("message")
+                    or payload.get("error")
+                    or f"Upload rejected: {detail}"
                 )
             break
         except urllib.error.HTTPError as exc:
