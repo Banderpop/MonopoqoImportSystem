@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Todo notes",
+    "description": "A persistent todo notepad. Click the checklist icon in the left sidebar to open it. Type a todo and press Enter to add it, tick the checkbox to complete it, hover a row to delete it, and use All / Open / Done to filter. The Host writes the notes to ~/.dsh/todo-notes/notes.json on this machine, so they survive restarts; nothing is synced elsewhere. Removing the bundle leaves that file on disk."
+  }
+}

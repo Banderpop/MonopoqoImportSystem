@@ -501,6 +501,16 @@ def upload_modified_zip(order_id, item_id, zip_path, token, model_name, expected
     if not any(str(item.get("id")) == str(item_id) for item in items):
         raise RuntimeError("Selected item does not belong to this order")
 
+    sources = api_get(
+        f"/orders/{order_id}/items/{item_id}/texture-modification-sources", token
+    )
+    if not isinstance(sources, list) or not sources:
+        raise RuntimeError("该商品没有可用的原始模型，无法上传修改后模型")
+    sources.sort(key=file_sort_key)
+    source_id = sources[-1].get("id") or sources[-1].get("file_id")
+    if source_id is None:
+        raise RuntimeError("原始模型缺少 ID，无法建立上传绑定")
+
     last_error = None
     for attempt in range(2):
         names = modified_file_names(order_id, item_id, token)
@@ -513,6 +523,7 @@ def upload_modified_zip(order_id, item_id, zip_path, token, model_name, expected
             ("category", "MODIFIED_MODEL"),
             ("userVisible", "false"),
             ("requestId", request_id),
+            ("modelBindings", json.dumps([str(source_id)])),
         ):
             chunks.append(
                 f"--{boundary}\r\n"

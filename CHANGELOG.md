@@ -25,6 +25,7 @@ One-click upload work.
 - Export writes a temporary ZIP and falls back to a new name when the old ZIP is locked or read-only.
 - ZIP MTL keeps a texture reference and uses material names matching the exported OBJ.
 - MTL texture paths are normalized to relative image names instead of absolute local paths.
+- Upload sends `modelBindings` for the latest original model, fixing uploads when a product has multiple original models.
 - Fixed upload prefix parsing for order numbers that begin with digits (e.g. `1021-...`).
 
 ### Notes
