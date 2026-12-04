@@ -37,3 +37,8 @@ zscript_ref.pdf
 # OS files
 Thumbs.db
 .DS_Store
+# downloaded site inspection and unrelated local plugins
+ModelViewer-*.js
+OrderDetail-*.js
+index.js
+plugins/
