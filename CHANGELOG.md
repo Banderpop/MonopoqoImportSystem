@@ -1,12 +1,12 @@
 # Changelog
 
-## 1.1.0 - Unreleased
+## 1.1.4 - 2026-12-07
 
 One-click upload work.
 
-- Hub 1.5.0
-- Edge 2.6.0
-- Blender add-on 0.3.0
+- Hub 1.5.5
+- Edge 2.6.1
+- Blender add-on 0.3.5
 
 ### Added
 
@@ -32,7 +32,7 @@ One-click upload work.
 
 - Upload without the order page works while the cached token is valid.
 - If the token is missing or expired, open the order page once to refresh it.
-- Real API upload still needs one end-to-end verification with a real order.
+- Real upload was tested on an order; the latest multi-original `modelBindings` change still needs one confirmation.
 
 ## 1.0.1 - 2026-12-02
 
