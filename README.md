@@ -20,15 +20,22 @@ Blender 4.5 插件
 
 ## 交付文件
 
-- 本地 Hub：[monopoqo_hub-1.4.1.zip](dist/monopoqo_hub-1.4.1.zip)（解压后运行 `start_hub.bat`，自带 Python 运行时）
-- Blender 插件：[dist/monopoqo_hub_blender-0.2.2.zip](dist/monopoqo_hub_blender-0.2.2.zip)
-- Edge 扩展：[dist/monopoqo_order_bridge-2.5.2.zip](dist/monopoqo_order_bridge-2.5.2.zip)
-- 完整 Blender 分发包（Edge + Hub + Blender 0.2.2 + 使用说明）：[dist/monopoqo_blender_suite-1.0.2.zip](dist/monopoqo_blender_suite-1.0.2.zip)
-- ZBrush 2022 插件：[dist/monopoqo_zbrush-0.1.2.zip](dist/monopoqo_zbrush-0.1.2.zip)
+- **完整 Blender 分发包（推荐）**：
+  [monopoqo_blender_suite-1.1.4.zip](https://github.com/Banderpop/MonopoqoImportSystem/releases/download/v1.1.4/monopoqo_blender_suite-1.1.4.zip)
+- 本地 Hub 1.5.5：
+  [monopoqo_hub-1.5.5.zip](https://github.com/Banderpop/MonopoqoImportSystem/releases/download/v1.1.4/monopoqo_hub-1.5.5.zip)
+- Blender 插件 0.3.5：
+  [monopoqo_hub_blender-0.3.5.zip](https://github.com/Banderpop/MonopoqoImportSystem/releases/download/v1.1.4/monopoqo_hub_blender-0.3.5.zip)
+- Edge 扩展 2.6.1：
+  [monopoqo_order_bridge-2.6.1.zip](https://github.com/Banderpop/MonopoqoImportSystem/releases/download/v1.1.4/monopoqo_order_bridge-2.6.1.zip)
+- ZBrush 插件：
+  [monopoqo_zbrush_plugin-0.1.2.zip](https://github.com/Banderpop/MonopoqoImportSystem/releases/download/v1.1.4/monopoqo_zbrush_plugin-0.1.2.zip)
+- 发布页：
+  https://github.com/Banderpop/MonopoqoImportSystem/releases/tag/v1.1.4
 
 ## 启动顺序
 
-1. 运行 `monopoqo_hub/start_hub.bat`
+1. 解压完整分发包，运行根目录 `start_hub.bat`
 2. 在 Hub 面板选择订单根目录
 3. Blender 4.5 安装并启用 **Monopoqo Hub Import**
 4. 确认 Blender 插件显示 `ONLINE`
@@ -110,12 +117,12 @@ Blender 面板新增 **一键上传修改后模型**：
 ## 源码与版本
 
 - GitHub：https://github.com/Banderpop/MonopoqoImportSystem
-- 当前发布版本：`v1.0.1`
+- 当前发布版本：`v1.1.4`
 - 版本清单：[versions.json](versions.json)
 - 变更记录：[CHANGELOG.md](CHANGELOG.md)
 
-`main` 对应分发包中的 Blender 0.2.2。
-实验性的 Blender 0.2.3 在分支 `experimental/blender-0.2.3`，暂不放入分发包。
+`main` 对应分发包中的 Blender 0.3.5。
+实验性的 Blender 0.2.3 保留在分支 `experimental/blender-0.2.3`，不属于当前发布。
 
 ## 旧版
 
