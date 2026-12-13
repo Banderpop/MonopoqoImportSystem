@@ -371,7 +371,7 @@ def collect_order_models(order_id, token, destination="blender"):
                 entry["_source"] = source
                 merged.append(entry)
         categories = (
-            {"SELECTED_MESH", "DESIGN"}
+            {"SELECTED_MESH", "MODIFIED_MESH"}
             if destination == "zbrush"
             else {
                 "EXTRACTED_MODEL",
@@ -913,7 +913,7 @@ def process_zbrush_import(job_id, orders, token, selections=None):
                         file
                         for file in merged
                         if str(file.get("category") or file.get("file_category") or "").upper()
-                        in {"SELECTED_MESH", "DESIGN"}
+                        in {"SELECTED_MESH", "MODIFIED_MESH"}
                     ]
                     if not candidates:
                         skipped.append(f"item {item_id}")

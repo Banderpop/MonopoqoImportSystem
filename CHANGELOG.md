@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.6 - 2026-12-13
+
+ZBrush candidate filter fix.
+
+- Hub 1.6.1
+- Edge 2.7.1
+- Blender add-on 0.3.5
+
+### Fixed
+
+- ZBrush version list now only contains `已选白模` and `修改后的白模`.
+- Removed the broad `DESIGN` category, which pulled in JPG/GLB and unrelated files.
+- ZBrush import accepts either selected or modified white model.
+
 ## 1.1.5 - 2026-12-13
 
 ZBrush version selection.
