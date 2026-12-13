@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.5 - 2026-12-13
+
+ZBrush version selection.
+
+- Hub 1.6.0
+- Edge 2.7.0
+- Blender add-on 0.3.5
+
+### Added
+
+- Edge shows the same per-product model-version selector for ZBrush.
+- ZBrush candidates are the available `SELECTED_MESH` / `DESIGN` files.
+- The selector defaults to the newest version.
+- Selected files are forwarded to the Hub ZBrush job.
+- The `不导入` option skips a product for ZBrush as well.
+- Blender and ZBrush selections are cached separately per destination.
+
 ## 1.1.4 - 2026-12-07
 
 One-click upload work.
@@ -65,6 +82,12 @@ Distribution suite: Edge + Hub + Blender.
 - Experimental: re-export the current Blender object over the source OBJ before zipping.
 - Not included in the distribution suite until verified; it can overwrite the original OBJ.
 - Preserved on the experimental branch, not on `main`.
+
+### ZBrush version selection (Unreleased)
+
+- Edge now shows the same per-product version selector for ZBrush.
+- ZBrush candidates are the latest/older `SELECTED_MESH` / `DESIGN` files.
+- The selected file and the `不导入` option are forwarded to the ZBrush job.
 
 ### Planned
 

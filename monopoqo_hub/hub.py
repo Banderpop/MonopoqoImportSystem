@@ -326,7 +326,7 @@ def update_job(job_id, **values):
     save_jobs()
 
 
-def collect_order_models(order_id, token):
+def collect_order_models(order_id, token, destination="blender"):
     started = time.time()
     order = api_get(f"/orders/{order_id}", token, timeout=20)
     order_number = str(order.get("order_number") or order_id)
@@ -370,16 +370,21 @@ def collect_order_models(order_id, token):
                 entry = dict(file)
                 entry["_source"] = source
                 merged.append(entry)
-        candidates = [
-            file
-            for file in merged
-            if str(file.get("category") or file.get("file_category") or "").upper()
-            in {
+        categories = (
+            {"SELECTED_MESH", "DESIGN"}
+            if destination == "zbrush"
+            else {
                 "EXTRACTED_MODEL",
                 "ORIGINAL_MODEL",
                 "3D_MODEL",
                 "MODIFIED_MODEL",
             }
+        )
+        candidates = [
+            file
+            for file in merged
+            if str(file.get("category") or file.get("file_category") or "").upper()
+            in categories
         ]
         candidates.sort(key=file_sort_key)
         item_name = (
@@ -826,13 +831,17 @@ def process_import(job_id, orders, token, selections=None):
         update_job(job_id, status="error", message=f"{type(exc).__name__}: {exc}")
 
 
-def process_zbrush_import(job_id, orders, token):
+def process_zbrush_import(job_id, orders, token, selections=None):
     update_job(job_id, status="downloading", message="Downloading selected meshes...")
     try:
         root = Path(CONFIG["root_dir"]).expanduser()
         if not root.is_dir():
             raise RuntimeError("Hub root folder is not configured")
         PUBLIC_BRIDGE.mkdir(parents=True, exist_ok=True)
+        selection_by_item = {}
+        for selection in selections or []:
+            if isinstance(selection, dict) and selection.get("item_id") is not None:
+                selection_by_item[str(selection["item_id"])] = selection
 
         all_orders = []
         for request_order in orders:
@@ -881,17 +890,37 @@ def process_zbrush_import(job_id, orders, token):
                     log.info("order %s item %s is empty; skipped from numbering", order_number, item_id)
                     continue
                 product_index += 1
-                candidates = [
-                    file
-                    for file in merged
-                    if str(file.get("category") or file.get("file_category") or "").upper()
-                    in {"SELECTED_MESH", "DESIGN"}
-                ]
-                if not candidates:
-                    skipped.append(f"item {item_id}")
+                selection = selection_by_item.get(str(item_id))
+                if selection and selection.get("skip"):
+                    skipped.append(f"item {item_id} (skip)")
                     continue
-                candidates.sort(key=file_sort_key, reverse=True)
-                records.append((product_index, item, candidates[0]))
+                selected = None
+                if selection:
+                    wanted_id = str(selection.get("file_id") or selection.get("id") or "")
+                    wanted_source = str(selection.get("source") or "")
+                    for file in merged:
+                        if str(file.get("id") or file.get("file_id") or "") != wanted_id:
+                            continue
+                        if wanted_source and file.get("_source") != wanted_source:
+                            continue
+                        selected = file
+                        break
+                    if selected is None:
+                        skipped.append(f"item {item_id} (selected file missing)")
+                        continue
+                else:
+                    candidates = [
+                        file
+                        for file in merged
+                        if str(file.get("category") or file.get("file_category") or "").upper()
+                        in {"SELECTED_MESH", "DESIGN"}
+                    ]
+                    if not candidates:
+                        skipped.append(f"item {item_id}")
+                        continue
+                    candidates.sort(key=file_sort_key, reverse=True)
+                    selected = candidates[0]
+                records.append((product_index, item, selected))
             if not records:
                 raise RuntimeError(
                     f"order {order_number} has no item with a selected mesh; "
@@ -973,7 +1002,7 @@ def process_zbrush_import(job_id, orders, token):
         update_job(job_id, status="error", message=f"{type(exc).__name__}: {exc}")
 
 
-def start_zbrush_import(orders, token):
+def start_zbrush_import(orders, token, selections=None):
     job_id = uuid.uuid4().hex[:10]
     with JOBS_LOCK:
         JOBS[job_id] = {
@@ -987,7 +1016,7 @@ def start_zbrush_import(orders, token):
     save_jobs()
     threading.Thread(
         target=process_zbrush_import,
-        args=(job_id, orders, token),
+        args=(job_id, orders, token, selections),
         name=f"monopoqo-zbrush-{job_id}",
         daemon=True,
     ).start()
@@ -1126,7 +1155,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(400, {"ok": False, "error": "order/token missing"})
                     return
                 remember_token(token)
-                data = collect_order_models(order_id, token)
+                destination = str(payload.get("destination") or "blender")
+                data = collect_order_models(order_id, token, destination)
                 self._json(200, {"ok": True, **data})
                 return
             if parsed.path == "/api/session":
@@ -1272,7 +1302,7 @@ class Handler(BaseHTTPRequestHandler):
                             },
                         )
                         return
-                    job_id = start_zbrush_import(orders, token)
+                    job_id = start_zbrush_import(orders, token, payload.get("selections"))
                 self._json(202, {"ok": True, "job_id": job_id})
                 return
             if parsed.path == "/api/blender/heartbeat":

@@ -221,7 +221,7 @@
     destLabel.textContent = DEST_LABELS[destination];
     pageButton.hidden = destination !== "local";
     updateAvailability();
-    if (destination === "blender") {
+    if (destination === "blender" || destination === "zbrush") {
       scheduleModelPicker();
     } else {
       hideModelPicker();
@@ -247,6 +247,8 @@
     ORIGINAL_MODEL: "原始模型",
     "3D_MODEL": "原始模型",
     MODIFIED_MODEL: "修改后模型",
+    SELECTED_MESH: "已选白模",
+    DESIGN: "已选白模",
   };
 
   function shorten(value, max = 24) {
@@ -405,17 +407,23 @@
       clearTimeout(pickerTimer);
       pickerTimer = null;
     }
-    if (destination !== "blender" || !hasOrderModal()) {
+    if (
+      (destination !== "blender" && destination !== "zbrush") ||
+      !hasOrderModal()
+    ) {
       hideModelPicker();
       return;
     }
     pickerTimer = setTimeout(() => {
       pickerTimer = null;
-      if (destination !== "blender" || !hasOrderModal()) {
+      if (
+        (destination !== "blender" && destination !== "zbrush") ||
+        !hasOrderModal()
+      ) {
         hideModelPicker();
         return;
       }
-      const key = modelOrderKey(currentOrder());
+      const key = `${destination}:${modelOrderKey(currentOrder())}`;
       if (key && key !== lastPickerKey) {
         modelItems = null;
         modelSelections = new Map();
@@ -426,8 +434,13 @@
   }
 
   async function loadModelOptions() {
-    if (destination !== "blender" || busy) {
-      if (destination !== "blender") hideModelPicker();
+    if (
+      (destination !== "blender" && destination !== "zbrush") ||
+      busy
+    ) {
+      if (destination !== "blender" && destination !== "zbrush") {
+        hideModelPicker();
+      }
       return null;
     }
     if (!hasOrderModal()) {
@@ -439,7 +452,7 @@
       hideModelPicker();
       return null;
     }
-    const key = modelOrderKey(order);
+    const key = `${destination}:${modelOrderKey(order)}`;
     if (key === lastPickerKey && modelItems) return modelItems;
     const adminToken = readAdminToken();
     if (!adminToken || adminToken === "null") {
@@ -456,7 +469,11 @@
       const response = await Promise.race([
         chrome.runtime.sendMessage({
           type: "monopoqo-hub-models",
-          payload: { orderId: order.id, token: adminToken },
+          payload: {
+            orderId: order.id,
+            token: adminToken,
+            destination,
+          },
         }),
         new Promise((_, reject) =>
           setTimeout(
@@ -545,8 +562,8 @@
       setStatus("请先在订单列表中点开一个订单，再操作", "error");
       return;
     }
-    if (destination === "blender") {
-      const currentKey = modelOrderKey(order);
+    if (destination === "blender" || destination === "zbrush") {
+      const currentKey = `${destination}:${modelOrderKey(order)}`;
       if (!modelItems || currentKey !== lastPickerKey) {
         modelItems = null;
         modelSelections = new Map();
@@ -558,10 +575,6 @@
         return;
       }
       await importToHub(order, selections);
-      return;
-    }
-    if (destination === "zbrush") {
-      await importToHub(order, []);
       return;
     }
 
@@ -676,7 +689,7 @@
       if (id || number) {
         saveLastOrder(id, number);
         updateAvailability();
-        if (destination === "blender" && hasOrderModal()) scheduleModelPicker();
+        if ((destination === "blender" || destination === "zbrush") && hasOrderModal()) scheduleModelPicker();
       }
     },
     true
@@ -685,10 +698,10 @@
   const observer = new MutationObserver(() => {
     const modal = hasOrderModal();
     const rowCount = collectPageOrders().length;
-    const orderKey = modelOrderKey(currentOrder());
+    const orderKey = `${destination}:${modelOrderKey(currentOrder())}`;
     if (
       modal &&
-      destination === "blender" &&
+      (destination === "blender" || destination === "zbrush") &&
       !modelLoading &&
       orderKey &&
       orderKey !== lastPickerKey
@@ -701,7 +714,7 @@
       updateAvailability();
       if (!modal) {
         hideModelPicker();
-      } else if (destination === "blender") {
+      } else if (destination === "blender" || destination === "zbrush") {
         scheduleModelPicker();
       }
     }
