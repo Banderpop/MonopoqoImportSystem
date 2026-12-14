@@ -357,11 +357,10 @@ def collect_order_models(order_id, token, destination="blender"):
         except Exception as exc:
             errors.append(f"files: {exc}")
         try:
-            production = api_get(
-                f"/orders/{order_id}/items/{item_id}/production-files",
-                token,
-                timeout=15,
-            )
+            production_url = f"/orders/{order_id}/items/{item_id}/production-files"
+            if destination == "zbrush":
+                production_url += "?fileType=MODIFIED_MESH"
+            production = api_get(production_url, token, timeout=15)
         except Exception as exc:
             errors.append(f"production: {exc}")
         merged = []
@@ -373,12 +372,15 @@ def collect_order_models(order_id, token, destination="blender"):
             for file in entries:
                 if not isinstance(file, dict):
                     continue
-                key = (source, file.get("id") or file.get("file_id"))
+                key = file.get("id") or file.get("file_id")
                 if key in seen:
                     continue
                 seen.add(key)
                 entry = dict(file)
                 entry["_source"] = source
+                if source == "production" and destination == "zbrush":
+                    entry["category"] = "MODIFIED_MESH"
+                    entry["file_category"] = "MODIFIED_MESH"
                 merged.append(entry)
         categories = (
             {"SELECTED_MESH", "MODIFIED_MESH", "DESIGN"}
@@ -882,11 +884,14 @@ def process_zbrush_import(job_id, orders, token, selections=None):
                 production = []
                 try:
                     production = api_get(
-                        f"/orders/{order_id}/items/{item_id}/production-files", token
+                        f"/orders/{order_id}/items/{item_id}/production-files"
+                        "?fileType=MODIFIED_MESH",
+                        token,
                     )
                 except Exception:
                     production = []
                 merged = []
+                seen_ids = set()
                 for source, entries in (
                     ("order", files),
                     ("production", production if isinstance(production, list) else []),
@@ -894,8 +899,15 @@ def process_zbrush_import(job_id, orders, token, selections=None):
                     for file in entries:
                         if not isinstance(file, dict):
                             continue
+                        file_id = file.get("id") or file.get("file_id")
+                        if file_id in seen_ids:
+                            continue
+                        seen_ids.add(file_id)
                         entry = dict(file)
                         entry["_source"] = source
+                        if source == "production":
+                            entry["category"] = "MODIFIED_MESH"
+                            entry["file_category"] = "MODIFIED_MESH"
                         merged.append(entry)
                 if not merged:
                     log.info("order %s item %s is empty; skipped from numbering", order_number, item_id)

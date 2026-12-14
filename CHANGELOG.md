@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.8 - 2026-12-14
+
+ZBrush white-model query correction.
+
+- Hub 1.6.3
+- Edge 2.7.2
+- Blender add-on 0.3.5
+
+### Fixed
+
+- Fetch `MODIFIED_MESH` production files with `?fileType=MODIFIED_MESH`.
+- No longer merges all production files, which duplicated selected meshes and mislabeled modified meshes.
+- Deduplicate files by ID across order and production sources.
+
 ## 1.1.7 - 2026-12-14
 
 ZBrush white-model filter correction.
