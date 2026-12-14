@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.7 - 2026-12-14
+
+ZBrush white-model filter correction.
+
+- Hub 1.6.2
+- Edge 2.7.2
+- Blender add-on 0.3.5
+
+### Fixed
+
+- ZBrush list now accepts `DESIGN` only when the file is an OBJ.
+- JPG/PNG/GLB and other design attachments are excluded.
+- Supports selected white models stored under `DESIGN` as well as `MODIFIED_MESH`.
+
 ## 1.1.6 - 2026-12-13
 
 ZBrush candidate filter fix.

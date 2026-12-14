@@ -326,6 +326,16 @@ def update_job(job_id, **values):
     save_jobs()
 
 
+def is_zbrush_model_file(file):
+    name = (
+        file.get("original_file_name")
+        or file.get("file_name")
+        or file.get("stored_filename")
+        or ""
+    )
+    return Path(str(name)).suffix.lower() == ".obj"
+
+
 def collect_order_models(order_id, token, destination="blender"):
     started = time.time()
     order = api_get(f"/orders/{order_id}", token, timeout=20)
@@ -371,7 +381,7 @@ def collect_order_models(order_id, token, destination="blender"):
                 entry["_source"] = source
                 merged.append(entry)
         categories = (
-            {"SELECTED_MESH", "MODIFIED_MESH"}
+            {"SELECTED_MESH", "MODIFIED_MESH", "DESIGN"}
             if destination == "zbrush"
             else {
                 "EXTRACTED_MODEL",
@@ -385,6 +395,7 @@ def collect_order_models(order_id, token, destination="blender"):
             for file in merged
             if str(file.get("category") or file.get("file_category") or "").upper()
             in categories
+            and (destination != "zbrush" or is_zbrush_model_file(file))
         ]
         candidates.sort(key=file_sort_key)
         item_name = (
@@ -913,7 +924,8 @@ def process_zbrush_import(job_id, orders, token, selections=None):
                         file
                         for file in merged
                         if str(file.get("category") or file.get("file_category") or "").upper()
-                        in {"SELECTED_MESH", "MODIFIED_MESH"}
+                        in {"SELECTED_MESH", "MODIFIED_MESH", "DESIGN"}
+                        and is_zbrush_model_file(file)
                     ]
                     if not candidates:
                         skipped.append(f"item {item_id}")

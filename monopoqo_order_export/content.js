@@ -249,6 +249,7 @@
     MODIFIED_MODEL: "修改后模型",
     SELECTED_MESH: "已选白模",
     MODIFIED_MESH: "修改后的白模",
+    DESIGN: "已选白模",
   };
 
   function shorten(value, max = 24) {
