@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import glob
+import http.client
 import json
+import ssl
 import logging
 import os
 import re
@@ -162,17 +164,54 @@ def read_json(handler):
     return json.loads(handler.rfile.read(length).decode("utf-8"))
 
 
-def api_get(path, token, timeout=60):
-    request = urllib.request.Request(
-        API_BASE + path,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "User-Agent": "Monopoqo-Hub/1.0",
-        },
+def is_transient_error(exc):
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code in {429, 500, 502, 503, 504}
+    return isinstance(
+        exc,
+        (
+            urllib.error.URLError,
+            TimeoutError,
+            ConnectionError,
+            ssl.SSLError,
+            http.client.HTTPException,
+            EOFError,
+        ),
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        data = json.loads(response.read().decode("utf-8"))
-    return data.get("data", data)
+
+
+def api_get(path, token, timeout=60):
+    last_error = None
+    for attempt in range(3):
+        request = urllib.request.Request(
+            API_BASE + path,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "User-Agent": "Monopoqo-Hub/1.0",
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                text = response.read().decode("utf-8")
+            data = json.loads(text)
+            return data.get("data", data)
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            if not is_transient_error(exc) or attempt == 2:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError, ssl.SSLError,
+                http.client.HTTPException, EOFError, json.JSONDecodeError) as exc:
+            last_error = exc
+            if attempt == 2:
+                raise
+        log.warning(
+            "api_get retry %s/3 path=%s error=%s",
+            attempt + 1,
+            path,
+            last_error,
+        )
+        time.sleep(0.6 * (attempt + 1))
+    raise last_error
 
 
 def file_download_url(order_id, item_id, file):
@@ -529,13 +568,36 @@ def upload_modified_zip(order_id, item_id, zip_path, token, model_name, expected
     if source_id is None:
         raise RuntimeError("原始模型缺少 ID，无法建立上传绑定")
 
+    final_name = next_modified_name(
+        model_name or zip_path.stem,
+        modified_file_names(order_id, item_id, token),
+    )
+    request_id = str(uuid.uuid4())
+    file_bytes = zip_path.read_bytes()
+    url = (
+        f"{API_BASE}/orders/{order_id}/items/{item_id}/"
+        "modified-texture-files"
+    )
     last_error = None
-    for attempt in range(2):
-        names = modified_file_names(order_id, item_id, token)
-        final_name = next_modified_name(model_name or zip_path.stem, names)
+
+    def upload_exists():
+        try:
+            return final_name in modified_file_names(order_id, item_id, token)
+        except Exception:
+            return False
+
+    def success(recovered=False):
+        verified = upload_exists()
+        return {
+            "file_name": final_name,
+            "verified": verified,
+            "recovered": recovered,
+            "request_id": request_id,
+            "size": zip_path.stat().st_size,
+        }
+
+    for attempt in range(3):
         boundary = f"----Monopoqo{uuid.uuid4().hex}"
-        request_id = str(uuid.uuid4())
-        file_bytes = zip_path.read_bytes()
         chunks = []
         for field, value in (
             ("category", "MODIFIED_MODEL"),
@@ -558,14 +620,9 @@ def upload_modified_zip(order_id, item_id, zip_path, token, model_name, expected
         )
         chunks.append(file_bytes)
         chunks.append(f"\r\n--{boundary}--\r\n".encode("utf-8"))
-        body = b"".join(chunks)
-        url = (
-            f"{API_BASE}/orders/{order_id}/items/{item_id}/"
-            "modified-texture-files"
-        )
         request = urllib.request.Request(
             url,
-            data=body,
+            data=b"".join(chunks),
             method="POST",
             headers={
                 "Authorization": f"Bearer {token}",
@@ -574,26 +631,40 @@ def upload_modified_zip(order_id, item_id, zip_path, token, model_name, expected
             },
         )
         try:
-            with urllib.request.urlopen(request, timeout=300) as response:
+            with urllib.request.urlopen(request, timeout=600) as response:
                 text = response.read().decode("utf-8", errors="ignore")
-                try:
-                    payload = json.loads(text) if text else {}
-                except json.JSONDecodeError:
-                    payload = {}
+            try:
+                payload = json.loads(text) if text else {}
+            except json.JSONDecodeError:
+                payload = {}
             if isinstance(payload, dict) and payload.get("success") is False:
                 detail = json.dumps(payload, ensure_ascii=False)
+                if upload_exists():
+                    return success(recovered=True)
                 raise RuntimeError(
                     payload.get("message")
                     or payload.get("error")
                     or f"Upload rejected: {detail}"
                 )
-            break
+            return success()
         except urllib.error.HTTPError as exc:
             last_error = exc
             if exc.code == 401:
                 raise AuthExpired("登录已过期，请重新打开订单页面登录") from exc
-            if exc.code == 409 and attempt == 0:
-                time.sleep(0.5)
+            if upload_exists():
+                return success(recovered=True)
+            if exc.code == 409:
+                final_name = next_modified_name(
+                    model_name or zip_path.stem,
+                    modified_file_names(order_id, item_id, token),
+                )
+                request_id = str(uuid.uuid4())
+                if attempt < 2:
+                    time.sleep(0.8)
+                    continue
+            if is_transient_error(exc) and attempt < 2:
+                log.warning("upload retry %s/3 HTTP %s", attempt + 1, exc.code)
+                time.sleep(1.0 * (attempt + 1))
                 continue
             detail = ""
             try:
@@ -601,20 +672,20 @@ def upload_modified_zip(order_id, item_id, zip_path, token, model_name, expected
             except Exception:
                 pass
             raise RuntimeError(f"Upload HTTP {exc.code}: {detail}") from exc
+        except (urllib.error.URLError, TimeoutError, ConnectionError, ssl.SSLError,
+                http.client.HTTPException, EOFError) as exc:
+            last_error = exc
+            log.warning("upload network error attempt %s/3: %s", attempt + 1, exc)
+            time.sleep(1.0 * (attempt + 1))
+            if upload_exists():
+                return success(recovered=True)
+            if attempt < 2:
+                continue
+            break
 
-    verified = False
-    try:
-        after = modified_file_names(order_id, item_id, token)
-        verified = final_name in after
-    except Exception:
-        verified = False
-    return {
-        "file_name": final_name,
-        "verified": verified,
-        "request_id": request_id,
-        "size": zip_path.stat().st_size,
-    }
-
+    if upload_exists():
+        return success(recovered=True)
+    raise RuntimeError(f"Upload failed after retries: {last_error}")
 
 def process_import(job_id, orders, token, selections=None):
     update_job(job_id, status="downloading", message="Downloading order files...")

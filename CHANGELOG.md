@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.9 - 2026-12-16
+
+Upload reliability update.
+
+- Hub 1.6.4
+- Edge 2.7.2
+- Blender add-on 0.3.6
+
+### Fixed
+
+- Hub retries transient TLS/network failures on API requests.
+- Upload uses the same request ID during retries.
+- After a network error, Hub checks the file list before retrying, so an upload that reached the server is reported as success.
+- Upload timeout raised to 600 seconds; Blender client timeout to 660 seconds.
+- Prevents duplicate prefix numbering when a response is lost after acceptance.
+
 ## 1.1.8 - 2026-12-14
 
 ZBrush white-model query correction.

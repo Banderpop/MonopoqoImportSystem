@@ -66,5 +66,5 @@ def upload_modified(url, payload):
         url,
         "/api/upload-modified",
         payload,
-        timeout=300,
+        timeout=660,
     )
