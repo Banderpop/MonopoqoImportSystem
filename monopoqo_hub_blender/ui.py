@@ -30,6 +30,21 @@ class MPQ_PT_main(Panel):
             text="ONLINE" if state.get("online") else "OFFLINE",
             icon="CHECKMARK" if state.get("online") else "ERROR",
         )
+        if state.get("upload_ok") is False:
+            alert = layout.box()
+            alert.alert = True
+            alert.label(
+                text="\u4e0a\u4f20\u5931\u8d25\uff0c\u6587\u4ef6\u672a\u786e\u8ba4\u4e0a\u4f20",
+                icon="ERROR",
+            )
+            if state.get("upload_message"):
+                alert.label(text=state["upload_message"], icon="INFO")
+            retry = alert.row()
+            retry.operator(
+                "monopoqo.upload_modified",
+                text="\u91cd\u8bd5\u4e0a\u4f20",
+                icon="FILE_REFRESH",
+            )
         if state.get("busy"):
             box.label(text="Importing...", icon="IMPORT")
         message = state.get("message") or "Waiting for Hub"
@@ -59,12 +74,14 @@ class MPQ_PT_main(Panel):
             ):
                 upload_row = box.row()
                 upload_row.enabled = not bool(state.get("uploading"))
+                if state.get("upload_ok") is False:
+                    upload_row.alert = True
                 upload_row.operator(
                     "monopoqo.upload_modified",
                     text="\u4e00\u952e\u4e0a\u4f20\u4fee\u6539\u540e\u6a21\u578b",
                     icon="EXPORT",
                 )
-                if state.get("upload_message"):
+                if state.get("upload_message") and state.get("upload_ok") is not False:
                     icon = "CHECKMARK" if state.get("upload_ok") else "ERROR"
                     box.label(text=state["upload_message"], icon=icon)
             else:

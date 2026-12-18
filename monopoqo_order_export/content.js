@@ -326,7 +326,9 @@
       head.className = "model-picker-head";
       const title = document.createElement("div");
       title.className = "model-picker-title";
-      title.textContent = item.name || `商品 ${item.item_index || ""}`;
+      const pageIndex = Number(item.item_index) || 0;
+      const itemName = item.name || `商品 ${pageIndex || ""}`;
+      title.textContent = pageIndex ? `商品 #${pageIndex} · ${itemName}` : itemName;
       const toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "model-picker-toggle";

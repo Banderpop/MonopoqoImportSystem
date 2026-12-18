@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.10 - 2026-12-18
+
+Blender/Edge readability fixes.
+
+- Hub 1.6.4
+- Edge 2.7.3
+- Blender add-on 0.3.7
+
+### Added
+
+- The ZBrush/Blender version selector now prefixes each product with its page item number, e.g. `商品 #1`.
+- Blender shows a top-level red alert and a red retry button after a failed upload.
+
+### Changed
+
+- Failed upload state now remains visible in the Blender panel until the next upload attempt.
+
 ## 1.1.9 - 2026-12-16
 
 Upload reliability update.

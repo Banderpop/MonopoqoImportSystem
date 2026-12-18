@@ -1,19 +1,19 @@
 {
   "release": {
-    "suite": "1.1.9",
+    "suite": "1.1.10",
     "hub": "1.6.4",
-    "edge": "2.7.2",
-    "blender": "0.3.6",
+    "edge": "2.7.3",
+    "blender": "0.3.7",
     "zbrush": "0.1.2"
   },
   "next": {
     "suite": "1.2.0",
     "hub": "1.6.4",
-    "edge": "2.7.2",
-    "blender": "0.3.6"
+    "edge": "2.7.3",
+    "blender": "0.3.7"
   },
   "source": {
-    "blender": "0.3.6"
+    "blender": "0.3.7"
   },
   "updated": "2026-12-13",
   "notes": "Release 1.1.5 adds per-product ZBrush model-version selection and skip behavior."
