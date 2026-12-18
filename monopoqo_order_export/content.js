@@ -326,9 +326,11 @@
       head.className = "model-picker-head";
       const title = document.createElement("div");
       title.className = "model-picker-title";
-      const pageIndex = Number(item.item_index) || 0;
-      const itemName = item.name || `商品 ${pageIndex || ""}`;
-      title.textContent = pageIndex ? `商品 #${pageIndex} · ${itemName}` : itemName;
+      const importIndex = Number(item.import_index) || 0;
+      const itemName = item.name || `商品 ${importIndex || item.item_index || ""}`;
+      title.textContent = item.import_suffix
+        ? `商品 #${importIndex} · ${itemName}`
+        : itemName;
       const toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "model-picker-toggle";

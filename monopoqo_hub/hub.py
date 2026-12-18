@@ -449,6 +449,7 @@ def collect_order_models(order_id, token, destination="blender"):
         return {
             "item_id": item_id,
             "item_index": item_index,
+            "has_files": bool(merged),
             "name": str(item_name),
             "candidates": [
                 {
@@ -474,6 +475,18 @@ def collect_order_models(order_id, token, destination="blender"):
     workers = max(1, min(4, len(items)))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         result = list(pool.map(load_item, enumerate(items, start=1)))
+    import_index = 0
+    for item in result:
+        if item.get("has_files"):
+            import_index += 1
+            item["import_index"] = import_index
+    multi = import_index > 1
+    for item in result:
+        if item.get("import_index"):
+            item["import_suffix"] = (
+                f"-{item['import_index']}" if multi else ""
+            )
+            item["import_multi"] = multi
     log.info(
         "models order=%s items=%s elapsed=%.1fs errors=%s",
         order_number,

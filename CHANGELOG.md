@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.11 - 2026-12-18
+
+Version selector numbering aligned with import filenames.
+
+- Hub 1.6.5
+- Edge 2.7.4
+- Blender add-on 0.3.7
+
+### Changed
+
+- Product headings now use the same index as the import suffix.
+- Single imported product has no `#` number.
+- A product named `-2` is shown as `商品 #2`.
+- Products without available models still consume their import index, matching Hub naming.
+
 ## 1.1.10 - 2026-12-18
 
 Blender/Edge readability fixes.
